@@ -1,10 +1,9 @@
 from machine import Pin
 import uasyncio as asyncio
-import utime
+import time
 from global_variables import state
+from menu_layout import (MENU)
 from json_handler import save_config
-from menu_layout import (MAIN_MENU,LIVE_DATA_MENU,SETTINGS_MENU)
-from debug import debugger
 
 # Next menu button next to the screen
 NEXT_BUTTON = Pin(14,Pin.IN,Pin.PULL_UP)
@@ -15,178 +14,145 @@ SELECT_BUTTON = Pin(15,Pin.IN,Pin.PULL_UP)
 # Light ring controll on the buttons 
 BUTTON_LIGHTS = Pin(16,Pin.OUT)
 
-debounce_time = 50 # ms
-longpress_duration = 800 # ms
+longpress_time = 500 # ms
 
-# State saving function
-def save_state():
-    # Save the current state to global variables,
-    # and save to configuration json file.
+last_Next_State = False
+last_Select_State = False
 
-    state.config["navigation"] = {
-        "current_mainmenu_number": state.current_mainmenu_number,
-        "current_submenu_number": state.current_submenu_number,
-    }
-
-    state.config["system"] = {
-        "brightness_level": state.brightness_level,
-        "kline_enabled": state.kline_enabled,
-        "wifi_enabled": state.wifi_enabled,
-    }
-
-    save_config()
-
-# Button light ring handling
-def button_lights():
-    # If the screen has data displayed on it turn on the button lights
-    # otherwise turn them off.
-    if not (state.current_mainmenu_number == 0 or state.current_submenu_number == -1):
-        BUTTON_LIGHTS.value(1)
-    else:
+def button_light():
+    if state.mainmenu_number == -1:
         BUTTON_LIGHTS.value(0)
+    else:
+        BUTTON_LIGHTS.value(1)
 
-# Modify the menu variables according to the button presses
-def handle_button_presses(l_next_short_press=False, l_next_long_press=False, l_select_short_press=False, l_select_long_press=False):
+def change_menu(NextState, SelectState):
 
-    # Handle button press if system is in sleep mode
-    if state.current_mainmenu_number == -2:
-        if l_next_short_press or l_next_long_press or l_select_short_press or l_select_long_press:
-            state.current_mainmenu_number = -1
-
-    # Handle long select press (skip back to main menu)
-    if l_select_long_press:
-        state.current_submenu_number = -1
-
-    # Handle button presses if system is in the main menu screen
-    elif state.current_submenu_number == -1:
-        if l_next_short_press:
-            if state.current_mainmenu_number < len(MAIN_MENU) - 1:
-                state.current_mainmenu_number += 1
-            else:
-                state.current_mainmenu_number = 0
-        elif l_next_long_press:
-            if state.current_mainmenu_number > 0:
-                state.current_mainmenu_number -= 1
-            else:
-                state.current_mainmenu_number = len(MAIN_MENU) - 1
+    if state.screen_enabled == False:
+        state.mainmenu_number = 0
+        state.submenu_number = 0
+        state.screen_enabled = True
     
-    # Handle button presses in live data submenu
-    if state.current_mainmenu_name == "Live Data" and state.current_submenu_number != -1:
-        if l_next_short_press:
-            if state.current_submenu_number < len(LIVE_DATA_MENU) - 1:
-                state.current_submenu_number += 1
+    elif NextState == 1: # Short press
+        if state.submenu_number == 0: # In main menu
+            if state.mainmenu_number < len(MENU)-1:
+                state.mainmenu_number += 1
             else:
-                state.current_submenu_number = 0
-        elif l_next_long_press:
-            if state.current_submenu_number > 0:
-                state.current_submenu_number -= 1
+                state.mainmenu_number = 0
+        else:
+            if state.submenu_number < len(MENU[state.mainmenu_number]) - 1:
+                state.submenu_number += 1
             else:
-                state.current_submenu_number = len(LIVE_DATA_MENU) - 1
+                state.submenu_number = 1
 
-    # Handle button presses in settings submenu
-    if state.current_mainmenu_name == "Settings" and state.current_submenu_number != -1:
-        if l_next_short_press:
-            if state.current_submenu_number < len(SETTINGS_MENU) - 1:
-                state.current_submenu_number += 1
+    elif NextState == 2: # Long press
+        if state.submenu_number == 0: # In main menu
+            if state.mainmenu_number > 0:
+                state.mainmenu_number -= 1
             else:
-                state.current_submenu_number = 0
-        elif l_next_long_press:
-            if state.current_submenu_number > 0:
-                state.current_submenu_number -= 1
+                state.mainmenu_number = len(MENU) - 1
+        else:
+            if state.submenu_number > 1:
+                state.submenu_number -= 1
             else:
-                state.current_submenu_number = len(SETTINGS_MENU) - 1
-        elif l_select_short_press:
-            # Sleep mode
-            if state.current_submenu_name == "Turn Off":
-                state.current_mainmenu_number = -2
-            # K-line switch
-            elif state.current_submenu_name == "K-Line":
-                state.kline_enabled = not state.kline_enabled
-            # Brightness level
-            elif state.current_submenu_name == "Brightness":
-                if state.brightness_level < 3:
-                    state.brightness_level += 1
-                else:
-                    state.brightness_level = 1
-            # WiFi Hotspot
-            elif state.current_submenu_name == "WiFi Hotspot":
-                state.wifi_enabled = not state.wifi_enabled
+                state.submenu_number = len(MENU[state.mainmenu_number]) - 1
+    
+    elif SelectState == 1: # short press
+        if state.submenu_number == 0:
+            state.submenu_number = 1
 
-    if l_next_short_press or l_next_long_press or l_select_short_press or l_select_long_press:
-        save_state() # Save the new parameters
-        debugger() # Print debug data to console
+        elif MENU[state.mainmenu_number][state.submenu_number] == f"Turn Off":
+            state.screen_enabled = False
         
-async def button_press_handler():
-    # Handle short and long pressed fo both next and select buttons
+        elif MENU[state.mainmenu_number][state.submenu_number] == f"K-Line":
+            state.kline_enabled = not state.kline_enabled
+            
+        elif MENU[state.mainmenu_number][state.submenu_number] == f"Brightness":
+            if state.brightness_level < 3:
+                state.brightness_level += 1
+            else:
+                state.brightness_level = 1
+        
+        elif MENU[state.mainmenu_number][state.submenu_number] == f"WiFi Hotspot":
+            state.wifi_enabled = not state.wifi_enabled
+        
+    elif SelectState == 2: # long press
+        if state.submenu_number != 0:
+            state.submenu_number = 0
 
-    # Reset tracking variables
-    next_button_State = 0
-    last_next_button_state = 0
-    last_next_debounce_time = 0
-    next_press_start_time = 0
-
-    select_button_State = 0
-    last_select_button_state = 0
-    last_select_debounce_time = 0
-    select_press_start_time = 0
-
-    while True:
-
-        current_time = utime.ticks_ms()
-
-        # Reset output flags
-        next_short_press = False
-        next_long_press = False
+async def button_handler():
+    last_Next_State = False
+    last_Select_State = False
     
-        select_short_press = False
-        select_long_press = False
+    while True:
+        # Update button lights
+        button_light()
+        
+        # Load next button state
+        act_Next_State = NEXT_BUTTON.value() == 0
 
-        next_button_reading = NEXT_BUTTON.value()
-        select_button_reading = SELECT_BUTTON.value()
+        if act_Next_State and not last_Next_State:
+            # Button just pressed
+            Next_Start_Time = time.ticks_ms()
+            last_Next_State = True
 
-        # Check if the boot screen is currently displaying the boot logo.
-        # If so do not handle any button presses.
-        if state.current_mainmenu_number != 0:
-
-            # Next button handling
-            if next_button_reading != last_next_button_state:
-                last_next_debounce_time = current_time
-                last_next_button_state = next_button_reading
-
-            if utime.ticks_diff(current_time, last_next_debounce_time) > debounce_time:
-                if next_button_reading == 1 and next_button_State == 0:
-                    next_button_State = 1
-                    next_press_start_time = current_time
-
-                elif next_button_reading == 0 and next_button_State == 1:
-                    next_button_State = 0
-                    next_press_duration = utime.ticks_diff(current_time, next_press_start_time)
-
-                    if next_press_duration < longpress_duration:
-                        next_short_press = True
-                    else:
-                        next_long_press = True
-
-            # Select button handling
-            if select_button_reading != last_select_button_state:
-                last_select_debounce_time = current_time
-                last_select_button_state = select_button_reading
+        elif act_Next_State and last_Next_State:
+            # Button is being held
+            Next_Time = time.ticks_diff(time.ticks_ms(), Next_Start_Time)
             
-            if utime.ticks_diff(current_time, last_select_debounce_time) > debounce_time:
-                if select_button_reading == 1 and select_button_State == 0:
-                    select_button_State = 1
-                    select_press_start_time = current_time
+            if Next_Status == 2:
+                Long_Next_Handled = True
+                Next_Status = 0
+            elif Next_Time >= longpress_time and Long_Next_Handled == False:
+                print(f"Next long press")
+                Next_Status = 2
             
-                elif select_button_reading == 0 and select_button_State == 1:
-                    select_button_State = 0
-                    select_press_duration = utime.ticks_diff(current_time, select_press_start_time)
+        elif not act_Next_State and last_Next_State:
+            # Button has been released
+            if Next_Status != 2 and Long_Next_Handled == False:
+                print(f"Next short press")
+                Next_Status = 1
+                
+            last_Next_State = False
             
-                    if select_press_duration < longpress_duration:
-                        select_short_press = True
-                    else:
-                        select_long_press = True
+        else:
+            Next_Status = 0
+            Long_Next_Handled = False
 
-        handle_button_presses(next_short_press, next_long_press, select_short_press, select_long_press)
-        button_lights()
+        # Load select button state
+        act_Select_State = SELECT_BUTTON.value() == 0
 
-    await asyncio.sleep_ms(20)                  
+        if act_Select_State and not last_Select_State:
+            # Button just pressed
+            Select_Start_Time = time.ticks_ms()
+            last_Select_State = True
+
+        elif act_Select_State and last_Select_State:
+            # Button is being held
+            Select_Time = time.ticks_diff(time.ticks_ms(), Select_Start_Time)
+            
+            if Select_Status == 2:
+                Long_Select_Handled = True
+                Select_Status = 0
+            elif Select_Time >= longpress_time and Long_Select_Handled == False:
+                print(f"Select long press")
+                Select_Status = 2
+            
+        elif not act_Select_State and last_Select_State:
+            # Button has been released
+            if Select_Status != 2 and Long_Select_Handled == False:
+                print(f"Select short press")
+                Select_Status = 1
+                
+            last_Select_State = False
+        
+        else:
+            Select_Status = 0
+            Long_Select_Handled = False
+
+        # Make changes in the menu according to the pressed buttons
+        if (Next_Status != 0) or (Select_Status != 0):
+            print(state.mainmenu_number, state.submenu_number, Next_Status, Select_Status)
+            change_menu(Next_Status, Select_Status)
+            save_config()
+        
+        await asyncio.sleep_ms(50)

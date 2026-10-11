@@ -15,26 +15,33 @@ if "/logs" not in sys.path:
     sys.path.append("/logs")
 
 # Import project modules
-from global_variables import state
+from display import display_handler, display_boot_logo
+from buttons import button_handler
+from data_Handler import data_Handler
 from json_handler import load_config
-from buttons import button_press_handler
-from display import display_handler
 
 async def main():
-    # Load configuration from JSON file
+
+    # Restore saved settings before starting the display and button tasks.
     load_config()
+
+    # Display boot logo for 2 seconds
+    display_boot_logo()
+    await asyncio.sleep_ms(2000)
 
     # Start display handler
     print(f"Starting display")
     asyncio.create_task(display_handler())
 
-    # Start the button press handler
-    print(f"Satrting button handling")
-    asyncio.create_task(button_press_handler())
+    print(f"Starting buttons")
+    asyncio.create_task(button_handler())
 
+    print(f"Starting data handler")
+    asyncio.create_task(data_Handler())
+    
     # Keep the main function running indefinitely
     while True:
-        await asyncio.sleep(1)
+        await asyncio.sleep(10)
 
 try:
     asyncio.run(main())
