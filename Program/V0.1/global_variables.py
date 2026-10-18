@@ -8,11 +8,25 @@ class SystemState:
         self.submenu_number = 4
         
         # Live data variables
+        # ADC varaibles
         self.oil_pressure = 2.3
-        self.oil_temperature = 90.0
         self.afr = 14.7
+        self.lambda_value = 1
+
+        # DS2 variables
         self.rpm = 5478
-        self.Battery_voltage = 13.58
+        self.speed = 0
+        self.tps = 0
+        self.maf = 0
+        self.iat_temperature = 0
+        self.coolant_temperature = 40.5
+        self.oil_temperature = 90.0
+        self.igition_deg = 0
+        self.injection_time = 0
+        self.battery_voltage = 13.58
+        self.short_fuel_trim_1 = 0
+        self.short_fuel_trim_2 = 0
+        self.engine_load = 0
 
         # Setting variables
         self.screen_enabled = True

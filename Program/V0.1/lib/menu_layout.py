@@ -1,4 +1,4 @@
 MENU = [
-    ["Live Data", "Oil pressure", "Oil temperature", "AFR", "RPM", "Battery voltage"],
+    ["Live Data", "Oil pressure", "AFR", "lambda", "engine speed", "vehicle speed", "tps", "MAF load", "IAT temp", "coolant temp", "Oil temp", "igintion advance", "injection time", "Battery voltage", "Fuel trim 1", "Fuel trim 2", "engine load"],
     ["Settings", "Turn Off", "K-Line", "Brightness", "WiFi Hotspot"]
 ]

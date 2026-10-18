@@ -17,7 +17,7 @@ if "/logs" not in sys.path:
 # Import project modules
 from display import display_handler, display_boot_logo
 from buttons import button_handler
-from data_Handler import data_Handler
+from adc_handler import adc_handler
 from json_handler import load_config
 
 async def main():
@@ -36,8 +36,8 @@ async def main():
     print(f"Starting buttons")
     asyncio.create_task(button_handler())
 
-    print(f"Starting data handler")
-    asyncio.create_task(data_Handler())
+    print(f"Starting ADC handler")
+    asyncio.create_task(adc_handler())
     
     # Keep the main function running indefinitely
     while True:

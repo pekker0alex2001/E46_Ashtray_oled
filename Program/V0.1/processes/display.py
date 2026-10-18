@@ -111,19 +111,94 @@ async def display_handler():
 
             # Draw menu value
             if (state.submenu_number != 0):
-                
                 # Live data
                 if MENU[state.mainmenu_number][state.submenu_number] == f"Oil pressure":
                     draw_menu_value("{:.1f} bar".format(state.oil_pressure), 40, l_scale=1)
-                elif MENU[state.mainmenu_number][state.submenu_number] == f"Oil temperature":
-                    draw_menu_value("{:.1f} C".format(state.oil_temperature), 40, l_scale=1)
+                
                 elif MENU[state.mainmenu_number][state.submenu_number] == f"AFR":
                     draw_menu_value("{:.1f}".format(state.afr), 40, l_scale=1)
-                elif MENU[state.mainmenu_number][state.submenu_number] == f"RPM":
-                    draw_menu_value(str(state.rpm), 40, l_scale=1)
-                elif MENU[state.mainmenu_number][state.submenu_number] == f"Battery voltage":
-                    draw_menu_value("{:.1f} V".format(state.Battery_voltage), 40, l_scale=1)
 
+                elif MENU[state.mainmenu_number][state.submenu_number] == f"lambda":
+                    draw_menu_value("{:.1f}".format(state.lambda_value), 40, l_scale=1)
+                
+                elif MENU[state.mainmenu_number][state.submenu_number] == f"engine speed":
+                    if state.kline_enabled:
+                        draw_menu_value(str(state.rpm), 40, l_scale=1)
+                    else:
+                        draw_menu_value("DS2 disabled", 40, l_scale=1)
+                
+                elif MENU[state.mainmenu_number][state.submenu_number] == f"vehicle speed":
+                    if state.kline_enabled:
+                        draw_menu_value("{:.1f} km/h".format(state.speed), 40, l_scale=1)
+                    else:
+                        draw_menu_value("DS2 disabled", 40, l_scale=1)
+                
+                elif MENU[state.mainmenu_number][state.submenu_number] == f"tps":
+                    if state.kline_enabled:
+                        draw_menu_value("{:.1f} %".format(state.tps), 40, l_scale=1)
+                    else:
+                        draw_menu_value("DS2 disabled", 40, l_scale=1)
+                
+                elif MENU[state.mainmenu_number][state.submenu_number] == f"MAF load":
+                    if state.kline_enabled:
+                        draw_menu_value("{:.1f} kg/h".format(state.maf), 40, l_scale=1)
+                    else:
+                        draw_menu_value("DS2 disabled", 40, l_scale=1)
+                
+                elif MENU[state.mainmenu_number][state.submenu_number] == f"IAT temp":
+                    if state.kline_enabled:
+                        draw_menu_value("{:.1f} c".format(state.iat_temperature), 40, l_scale=1)
+                    else:
+                        draw_menu_value("DS2 disabled", 40, l_scale=1)
+                
+                elif MENU[state.mainmenu_number][state.submenu_number] == f"coolant temp":
+                    if state.kline_enabled:
+                        draw_menu_value("{:.1f} c".format(state.coolant_temperature), 40, l_scale=1)
+                    else:
+                        draw_menu_value("DS2 disabled", 40, l_scale=1)
+                
+                elif MENU[state.mainmenu_number][state.submenu_number] == f"Oil temp":
+                    if state.kline_enabled:
+                        draw_menu_value("{:.1f} C".format(state.oil_temperature), 40, l_scale=1)
+                    else:
+                        draw_menu_value("DS2 disabled", 40, l_scale=1)
+                
+                elif MENU[state.mainmenu_number][state.submenu_number] == f"igintion advance":
+                    if state.kline_enabled:
+                        draw_menu_value("{:.1f} deg".format(state.igition_deg), 40, l_scale=1)
+                    else:
+                        draw_menu_value("DS2 disabled", 40, l_scale=1)
+                
+                elif MENU[state.mainmenu_number][state.submenu_number] == f"injection time":
+                    if state.kline_enabled:
+                        draw_menu_value("{:.1f} ms".format(state.injection_time), 40, l_scale=1)
+                    else:
+                        draw_menu_value("DS2 disabled", 40, l_scale=1)
+                
+                elif MENU[state.mainmenu_number][state.submenu_number] == f"Battery voltage":
+                    if state.kline_enabled:
+                        draw_menu_value("{:.1f} V".format(state.battery_voltage), 40, l_scale=1)
+                    else:
+                        draw_menu_value("DS2 disabled", 40, l_scale=1)
+                
+                elif MENU[state.mainmenu_number][state.submenu_number] == f"Fuel trim 1":
+                    if state.kline_enabled:
+                        draw_menu_value("{:.1f} %".format(state.short_fuel_trim_1), 40, l_scale=1)
+                    else:
+                        draw_menu_value("DS2 disabled", 40, l_scale=1)
+                
+                elif MENU[state.mainmenu_number][state.submenu_number] == f"Fuel trim 2":
+                    if state.kline_enabled:
+                        draw_menu_value("{:.1f} %".format(state.short_fuel_trim_2), 40, l_scale=1)
+                    else:
+                        draw_menu_value("DS2 disabled", 40, l_scale=1)
+                
+                elif MENU[state.mainmenu_number][state.submenu_number] == f"engine load":
+                    if state.kline_enabled:
+                        draw_menu_value("{:.1f} mg/s".format(state.engine_load), 40, l_scale=1)
+                    else:
+                        draw_menu_value("DS2 disabled", 40, l_scale=1)
+                
                 # Settings
                 elif MENU[state.mainmenu_number][state.submenu_number] == f"Turn Off":
                     draw_menu_value(f"Shut down", 40, l_scale=1)

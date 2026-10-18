@@ -1,6 +1,8 @@
 from machine import Pin, ADC
 import uasyncio as asyncio
 from global_variables import state
+   
+import math_lib
 
 class get_average:
     def __init__(self, size=10):
@@ -25,19 +27,22 @@ class get_average:
         return (self.total / self.size) *3.3 /65535
         
 oilPressure_Pin = ADC(Pin(26))
-batteryVolatage_Pin = ADC(Pin(27))
+AFR_Pin = ADC(Pin(27))
 
 oilPressure = get_average(size=10)
-batteryVoltage = get_average(size=10)
+AFR = get_average(size=10)
 
-def map_variable(value, in_min, in_max, out_min, out_max):
-    return (value - in_min) * (out_max - out_min) / (in_max - in_min) + out_min
-
-async def data_Handler():
+async def adc_handler():
     while True:
         # Update adc values
-        state.oil_pressure = map_variable(oilPressure.get_new_average(oilPressure_Pin.read_u16()), 0, 3.3, 0.5, 10.3421)
-        state.Battery_voltage = map_variable(batteryVoltage.get_new_average(batteryVolatage_Pin.read_u16()), 0, 3.3, 0, 17)
+        l_oilPressure = math_lib.map(oilPressure.get_new_average(oilPressure_Pin.read_u16()), 0, 3.3, 0.5, 10.3421)
+        if (l_oilPressure <= 0.55):
+            state.oil_pressure = 0.0
+        else:
+            state.oil_pressure = l_oilPressure
 
+        state.afr = math_lib.map(AFR.get_new_average(AFR_Pin.read_u16()), 0, 3.3, 10, 20)
+        state.lambda_value = state.afr / 14.7
+        
         await asyncio.sleep_ms(100)
         
