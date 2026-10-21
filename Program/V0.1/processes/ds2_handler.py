@@ -1,8 +1,8 @@
 # BMW Siemens MS42 live-data logger for Raspberry Pi Pico W / MicroPython.
 # Copy this file and ds2.py to the Pico W filesystem.
 #
-# Hardware interface: 3.3 V UART <-> automotive K-Line transceiver
-# UART1 GP4=TX, GP5=RX (verify pin routing for your board/firmware).
+# Hardware interface: 3.3 V UART <-> automotive K-Line transceiver (MC33290)
+# UART1 GP8=TX, GP9=RX (verify pin routing for your board/firmware).
 # The Pico must NOT be connected directly to 12 V K-Line.
 
 from machine import UART, Pin

@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: MIT
 #
 # Copyright 2020 - Made by sorek.uk (original Arduino DS2 library)
-# MicroPython port Copyright 2026 OpenAI.
 # Original project: https://github.com/handmade0octopus/ds2
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy

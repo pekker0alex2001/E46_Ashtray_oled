@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101820">
+    <title>E46 Live Data</title>
+    <style>
+        :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #101820; color: #f3f6f8; }
+        body { max-width: 900px; margin: auto; padding: 20px; }
+        header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+        h1 { font-size: 1.5rem; margin: 0; }
+        #status { color: #f7b955; font-size: .9rem; }
+        #status.online { color: #58d68d; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 12px; margin-top: 20px; }
+        article { background: #1b2935; border: 1px solid #2b3d4a; border-radius: 10px; padding: 14px; }
+        article span { display: block; color: #aab8c2; font-size: .85rem; }
+        article strong { display: block; margin-top: 8px; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+        footer { color: #aab8c2; font-size: .8rem; margin-top: 16px; }
+    </style>
+</head>
+<body>
+    <header><h1>E46 Live Data</h1><div id="status">Connecting…</div></header>
+    <main class="grid">
+        <article><span>Engine speed</span><strong><b data-key="rpm">--</b> rpm</strong></article>
+        <article><span>Vehicle speed</span><strong><b data-key="speed">--</b> km/h</strong></article>
+        <article><span>Oil pressure</span><strong><b data-key="oil_pressure">--</b> bar</strong></article>
+        <article><span>Air/fuel ratio</span><strong><b data-key="afr">--</b></strong></article>
+        <article><span>Lambda</span><strong><b data-key="lambda_value">--</b></strong></article>
+        <article><span>Throttle</span><strong><b data-key="tps">--</b> %</strong></article>
+        <article><span>MAF</span><strong><b data-key="maf">--</b></strong></article>
+        <article><span>Intake air</span><strong><b data-key="iat_temperature">--</b> °C</strong></article>
+        <article><span>Coolant</span><strong><b data-key="coolant_temperature">--</b> °C</strong></article>
+        <article><span>Oil temperature</span><strong><b data-key="oil_temperature">--</b> °C</strong></article>
+        <article><span>Ignition</span><strong><b data-key="igition_deg">--</b> °</strong></article>
+        <article><span>Injection time</span><strong><b data-key="injection_time">--</b> ms</strong></article>
+        <article><span>Battery</span><strong><b data-key="battery_voltage">--</b> V</strong></article>
+        <article><span>Short fuel trim 1</span><strong><b data-key="short_fuel_trim_1">--</b> %</strong></article>
+        <article><span>Short fuel trim 2</span><strong><b data-key="short_fuel_trim_2">--</b> %</strong></article>
+        <article><span>Engine load</span><strong><b data-key="engine_load">--</b> %</strong></article>
+    </main>
+    <footer>Values refresh twice per second. ECU status: <b id="ecu">--</b></footer>
+    <script>
+        const statusLabel = document.getElementById('status');
+        async function refresh() {
+            try {
+                const response = await fetch('/api/live', { cache: 'no-store' });
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                const values = await response.json();
+                document.querySelectorAll('[data-key]').forEach((node) => {
+                    const value = values[node.dataset.key];
+                    node.textContent = typeof value === 'number' ? value.toFixed(1) : value;
+                });
+                document.getElementById('ecu').textContent = values.DS2_inited ? 'Connected' : 'Not connected';
+                statusLabel.textContent = 'Live';
+                statusLabel.classList.add('online');
+            } catch (error) {
+                statusLabel.textContent = 'Connection lost';
+                statusLabel.classList.remove('online');
+            }
+        }
+        refresh();
+        setInterval(refresh, 500);
+    </script>
+</body>
+</html>

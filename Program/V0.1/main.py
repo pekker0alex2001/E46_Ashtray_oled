@@ -20,6 +20,7 @@ from buttons import button_handler
 from adc_handler import adc_handler
 from ds2_handler import ds2_handler
 from json_handler import load_config
+from wifi_handler import wifi_task
 
 async def main():
 
@@ -40,6 +41,9 @@ async def main():
     print(f"Starting ADC handler")
     asyncio.create_task(adc_handler())
 
+    print(f"Starting wifi handler")
+    asyncio.create_task(wifi_task())
+    
     print(f"Starting DS2 andler")
     asyncio.create_task(ds2_handler())
     
