@@ -18,6 +18,7 @@ if "/logs" not in sys.path:
 from display import display_handler, display_boot_logo
 from buttons import button_handler
 from adc_handler import adc_handler
+from ds2_handler import ds2_handler
 from json_handler import load_config
 
 async def main():
@@ -30,14 +31,17 @@ async def main():
     await asyncio.sleep_ms(2000)
 
     # Start display handler
-    print(f"Starting display")
+    print(f"Starting display handler")
     asyncio.create_task(display_handler())
 
-    print(f"Starting buttons")
+    print(f"Starting button handler")
     asyncio.create_task(button_handler())
 
     print(f"Starting ADC handler")
     asyncio.create_task(adc_handler())
+
+    print(f"Starting DS2 andler")
+    asyncio.create_task(ds2_handler())
     
     # Keep the main function running indefinitely
     while True:

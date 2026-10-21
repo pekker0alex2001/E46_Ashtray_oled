@@ -9,7 +9,7 @@ DEFAULT_CONFIG = {
     "submenu_number": 0,
     "screen_enabled": True,
     "brightness_level": 1,
-    "kline_enabled": False,
+    "ds2_enabled": False,
     "wifi_enabled": False,
 }
 
@@ -30,7 +30,7 @@ def save_config():
         "submenu_number": state.submenu_number,
         "screen_enabled": state.screen_enabled,
         "brightness_level": state.brightness_level,
-        "kline_enabled": state.kline_enabled,
+        "ds2_enabled": state.ds2_enabled,
         "wifi_enabled": state.wifi_enabled,
     }
     with open(CONFIG_FILE, "w") as config_file:
@@ -66,9 +66,9 @@ def load_config():
     if not _is_integer(brightness_level) or not 1 <= brightness_level <= 3:
         brightness_level = DEFAULT_CONFIG["brightness_level"]
 
-    kline_enabled = config.get("kline_enabled", DEFAULT_CONFIG["kline_enabled"])
-    if not isinstance(kline_enabled, bool):
-        kline_enabled = DEFAULT_CONFIG["kline_enabled"]
+    ds2_enabled = config.get("ds2_enabled", DEFAULT_CONFIG["ds2_enabled"])
+    if not isinstance(ds2_enabled, bool):
+        ds2_enabled = DEFAULT_CONFIG["ds2_enabled"]
 
     wifi_enabled = config.get("wifi_enabled", DEFAULT_CONFIG["wifi_enabled"])
     if not isinstance(wifi_enabled, bool):
@@ -78,7 +78,7 @@ def load_config():
     state.submenu_number = submenu_number
     state.screen_enabled = screen_enabled
     state.brightness_level = brightness_level
-    state.kline_enabled = kline_enabled
+    state.ds2_enabled = ds2_enabled
     state.wifi_enabled = wifi_enabled
 
     # Create config.json on first boot so defaults are persisted immediately.

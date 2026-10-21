@@ -14,6 +14,7 @@ class SystemState:
         self.lambda_value = 1
 
         # DS2 variables
+        self.DS2_inited = False
         self.rpm = 5478
         self.speed = 0
         self.tps = 0
@@ -31,7 +32,7 @@ class SystemState:
         # Setting variables
         self.screen_enabled = True
         self.brightness_level = 1
-        self.kline_enabled = False
+        self.ds2_enabled = False
         self.wifi_enabled = False
         
 state = SystemState()

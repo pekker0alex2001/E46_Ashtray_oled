@@ -64,7 +64,7 @@ def change_menu(NextState, SelectState):
             state.screen_enabled = False
         
         elif MENU[state.mainmenu_number][state.submenu_number] == f"K-Line":
-            state.kline_enabled = not state.kline_enabled
+            state.ds2_enabled = not state.ds2_enabled
             
         elif MENU[state.mainmenu_number][state.submenu_number] == f"Brightness":
             if state.brightness_level < 3:
@@ -151,7 +151,6 @@ async def button_handler():
 
         # Make changes in the menu according to the pressed buttons
         if (Next_Status != 0) or (Select_Status != 0):
-            print(state.mainmenu_number, state.submenu_number, Next_Status, Select_Status)
             change_menu(Next_Status, Select_Status)
             save_config()
         

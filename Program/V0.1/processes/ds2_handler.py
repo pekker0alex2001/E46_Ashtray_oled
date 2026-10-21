@@ -6,8 +6,17 @@
 # The Pico must NOT be connected directly to 12 V K-Line.
 
 from machine import UART, Pin
+from global_variables import state
+import uasyncio as asyncio
 import time
 from ds2 import DS2
+
+# Waiting period beetween ecu data transaction
+DS2_INIT_WAITING_TIME = 3000
+DS2_WAITING_TIME = 100
+
+# Chip nable signal handling
+CHIP_ENABLE_SIGNAL = Pin(17,Pin.OUT)
 
 # RP2040 MicroPython: parity=0 means EVEN parity, as required for DS2 8E1.
 # timeout=0 and timeout_char=0 let DS2.py handle protocol timeouts itself.
@@ -17,8 +26,8 @@ uart = UART(
     bits=8,
     parity=0,
     stop=1,
-    tx=Pin(4),
-    rx=Pin(5),
+    tx=Pin(8),
+    rx=Pin(9),
     timeout=0,
     timeout_char=0,
     rxbuf=512,
@@ -48,10 +57,8 @@ reply = bytearray(255)
 def to_percent(raw):
     return raw * (100.0 / 256.0)
 
-
 def to_temp_c(raw):
     return raw * 0.75 - 48.0
-
 
 def get_ecu_id():
     for _ in range(3):
@@ -60,3 +67,79 @@ def get_ecu_id():
         time.sleep_ms(200)
     return ""
 
+async def ds2_handler():
+    # Reset init bit before starting the loop
+    state.DS2_inited = False
+
+    while True:
+        if state.ds2_enabled:
+            # DS2 communication is enabled read date from the ECU
+            # Pull the MC33290 chip enable signal to HIGH in order to communicate with the ECU
+            CHIP_ENABLE_SIGNAL.value(1)
+
+            if not state.DS2_inited:
+                # Init DS2 communication line
+                l_ecu_id = get_ecu_id()
+
+                if l_ecu_id:
+                    # ECU ID received
+                    print(f"DS2 init successfull. ECU_ID:{}".format(l_ecu_id))
+                    # Select appropriate battery offset, or apply a default offset
+                    l_battery_offset = BATTERY_OFFSETS.get(l_ecu_id, DEFAULT_BATTERY_OFFSET)
+                    print(f"Selected battery offset:{}".format(l_battery_offset))
+                    state.DS2_inited = True
+
+                else:
+                    # ECU ID not received. Init not succesfull.
+                    print(f"Retriving ECU ID failed.")
+                    state.DS2_inited = False
+                    await asyncio.sleep_ms(DS2_INIT_WAITING_TIME)
+                    continue
+
+            else:
+                # If DS2 init has been set
+                # Try to read values from the ECU
+                if dme.obtainValues(LIVE_DATA_COMMAND, reply):
+                    # Try to map readed variables to the corresponding global variables
+                    try:
+                        state.rpm                 = int(dme.getInt(reply, 0x00))
+                        state.speed               = int(dme.getByte(reply, 0x02))
+                        accelerator_pct           = float(to_percent(dme.getByte(reply, 0x03)))
+                        state.tps                 = float(to_percent(dme.getByte(reply, 0x04)))
+                        state.maf                 = float(dme.getInt(reply, 0x05) * 0.25)
+                        state.iat_temperature     = float(to_temp_c(dme.getByte(reply, 0x07)))
+                        state.coolant_temperature = float(to_temp_c(dme.getByte(reply, 0x08)))
+                        state.oil_temperature     = float(dme.getByte(reply, 0x09) * 0.796078431 - 48.0)
+                        state.igition_deg         = float(72.0 - 0.375 * dme.getByte(reply, 0x0B))
+                        state.injection_time      = float(dme.getInt(reply, 0x0C) * 0.004)
+                        state.battery_voltage     = float(dme.getByte(reply, l_battery_offset) * 0.10196078)
+                        state.short_fuel_trim_1   = float(dme.getInt(reply, 0x15) * 0.0015258789 - 50.0)
+                        state.short_fuel_trim_2   = float(dme.getInt(reply, 0x17) * 0.0015258789 - 50.0)
+                        state.engine_load         = float(dme.getInt(reply, 0x1D) * 0.021194781)
+                    except IndexError as exc:
+                        print(f"# Invalid or short payload on DS2")
+        
+        else:
+            # DS2 communication is not enabled
+            # Pull the MC33290 chip enable signal to LOW to make communication with the ecu possible on the OBD port
+            CHIP_ENABLE_SIGNAL.value(0)
+
+            # Reset DS2 init bool
+            state.DS2_inited = False
+
+            # reset communication variables
+            state.rpm = 0
+            state.speed = 0
+            state.tps = 0
+            state.maf = 0
+            state.iat_temperature = 0
+            state.coolant_temperature = 0
+            state.oil_temperature = 0
+            state.igition_deg = 0
+            state.injection_time = 0
+            state.battery_voltage = 0
+            state.short_fuel_trim_1 = 0
+            state.short_fuel_trim_2 = 0
+            state.engine_load = 0
+
+        await asyncio.sleep_ms(DS2_WAITING_TIME)
