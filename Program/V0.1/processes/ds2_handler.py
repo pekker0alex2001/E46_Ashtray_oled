@@ -10,6 +10,7 @@ from global_variables import state
 import uasyncio as asyncio
 import time
 from ds2 import DS2
+from debug_log import add_log
 
 # Waiting period beetween ecu data transaction
 DS2_INIT_WAITING_TIME = 3000
@@ -83,15 +84,15 @@ async def ds2_handler():
 
                 if l_ecu_id:
                     # ECU ID received
-                    print(f"DS2 init successfull. ECU_ID:{}".format(l_ecu_id))
+                    add_log("DS2 init successful. ECU ID: " + str(l_ecu_id), "ds2")
                     # Select appropriate battery offset, or apply a default offset
                     l_battery_offset = BATTERY_OFFSETS.get(l_ecu_id, DEFAULT_BATTERY_OFFSET)
-                    print(f"Selected battery offset:{}".format(l_battery_offset))
+                    add_log("Selected battery offset: " + str(l_battery_offset), "ds2")
                     state.DS2_inited = True
 
                 else:
                     # ECU ID not received. Init not succesfull.
-                    print(f"Retriving ECU ID failed.")
+                    add_log("Retrieving ECU ID failed", "ds2")
                     state.DS2_inited = False
                     await asyncio.sleep_ms(DS2_INIT_WAITING_TIME)
                     continue
@@ -117,7 +118,7 @@ async def ds2_handler():
                         state.short_fuel_trim_2   = float(dme.getInt(reply, 0x17) * 0.0015258789 - 50.0)
                         state.engine_load         = float(dme.getInt(reply, 0x1D) * 0.021194781)
                     except IndexError as exc:
-                        print(f"# Invalid or short payload on DS2")
+                        add_log("Invalid or short DS2 payload", "ds2")
         
         else:
             # DS2 communication is not enabled

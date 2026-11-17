@@ -3,6 +3,7 @@ import uasyncio as asyncio
 from global_variables import state
    
 import math_lib
+from debug_log import add_log
 
 class get_average:
     def __init__(self, size=10):
@@ -33,6 +34,7 @@ oilPressure = get_average(size=10)
 AFR = get_average(size=10)
 
 async def adc_handler():
+    add_log("ADC sampling started", "adc")
     while True:
         # Update adc values
         l_oilPressure = math_lib.map(oilPressure.get_new_average(oilPressure_Pin.read_u16()), 0, 3.3, 0.5, 10.3421)

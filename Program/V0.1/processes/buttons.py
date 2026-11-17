@@ -2,6 +2,7 @@ from machine import Pin
 import uasyncio as asyncio
 import time
 from global_variables import state
+from debug_log import add_log
 from menu_layout import (MENU)
 from json_handler import save_config
 
@@ -103,13 +104,13 @@ async def button_handler():
                 Long_Next_Handled = True
                 Next_Status = 0
             elif Next_Time >= longpress_time and Long_Next_Handled == False:
-                print(f"Next long press")
+                add_log("Next long press", "buttons")
                 Next_Status = 2
             
         elif not act_Next_State and last_Next_State:
             # Button has been released
             if Next_Status != 2 and Long_Next_Handled == False:
-                print(f"Next short press")
+                add_log("Next short press", "buttons")
                 Next_Status = 1
                 
             last_Next_State = False
@@ -134,13 +135,13 @@ async def button_handler():
                 Long_Select_Handled = True
                 Select_Status = 0
             elif Select_Time >= longpress_time and Long_Select_Handled == False:
-                print(f"Select long press")
+                add_log("Select long press", "buttons")
                 Select_Status = 2
             
         elif not act_Select_State and last_Select_State:
             # Button has been released
             if Select_Status != 2 and Long_Select_Handled == False:
-                print(f"Select short press")
+                add_log("Select short press", "buttons")
                 Select_Status = 1
                 
             last_Select_State = False

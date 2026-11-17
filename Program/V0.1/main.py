@@ -21,6 +21,7 @@ from adc_handler import adc_handler
 from ds2_handler import ds2_handler
 from json_handler import load_config
 from wifi_handler import wifi_task
+from debug_log import add_log
 
 async def main():
 
@@ -32,19 +33,19 @@ async def main():
     await asyncio.sleep_ms(2000)
 
     # Start display handler
-    print(f"Starting display handler")
+    add_log("Starting display handler", "system")
     asyncio.create_task(display_handler())
 
-    print(f"Starting button handler")
+    add_log("Starting button handler", "system")
     asyncio.create_task(button_handler())
 
-    print(f"Starting ADC handler")
+    add_log("Starting ADC handler", "system")
     asyncio.create_task(adc_handler())
 
-    print(f"Starting wifi handler")
+    add_log("Starting wifi handler", "system")
     asyncio.create_task(wifi_task())
     
-    print(f"Starting DS2 andler")
+    add_log("Starting DS2 handler", "system")
     asyncio.create_task(ds2_handler())
     
     # Keep the main function running indefinitely
