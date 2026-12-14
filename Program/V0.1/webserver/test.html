@@ -9,6 +9,13 @@
         :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #101820; color: #f3f6f8; }
         body { max-width: 900px; margin: auto; padding: 20px; }
         header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+        .header-controls { display: flex; align-items: center; gap: 14px; }
+        .ds2-toggle { display: inline-flex; align-items: center; gap: 8px; color: #c8d6df; font-size: .9rem; white-space: nowrap; }
+        .ds2-toggle input { appearance: none; width: 40px; height: 22px; margin: 0; border-radius: 12px; background: #456071; position: relative; cursor: pointer; transition: background .2s; }
+        .ds2-toggle input::before { content: ''; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px; border-radius: 50%; background: #fff; transition: transform .2s; }
+        .ds2-toggle input:checked { background: #27885b; }
+        .ds2-toggle input:checked::before { transform: translateX(18px); }
+        .ds2-toggle input:disabled { opacity: .55; cursor: wait; }
         h1 { font-size: 1.5rem; margin: 0; }
         #status { color: #f7b955; font-size: .9rem; }
         #status.online { color: #58d68d; }
@@ -37,7 +44,7 @@
     </style>
 </head>
 <body>
-    <header><h1>E46 Live Data</h1><div id="status">Connecting…</div></header>
+    <header><h1>E46 Live Data</h1><div class="header-controls"><label class="ds2-toggle" for="ds2-toggle"><span>DS2</span><input id="ds2-toggle" type="checkbox" aria-label="Enable DS2 communication"></label><div id="status">Connecting…</div></div></header>
     <nav aria-label="Main menu"><button class="active" data-tab="live" aria-selected="true">Live Data</button><button data-tab="debug" aria-selected="false">Debug</button></nav>
     <main id="live-view" class="grid">
         <article><span>Engine speed</span><strong><b data-key="rpm">--</b> rpm</strong></article>
@@ -80,6 +87,13 @@
         const statusLabel = document.getElementById('status');
         let currentTab = 'live';
         let debugEntries = [];
+        const ds2Keys = new Set([
+            'rpm', 'speed', 'tps', 'maf', 'iat_temperature', 'coolant_temperature',
+            'oil_temperature', 'igition_deg', 'injection_time', 'battery_voltage',
+            'short_fuel_trim_1', 'short_fuel_trim_2', 'engine_load'
+        ]);
+        const ds2Toggle = document.getElementById('ds2-toggle');
+        ds2Toggle.addEventListener('change', () => controlDs2(ds2Toggle.checked));
         document.getElementById('logger-start').addEventListener('click', () => controlLogger('start'));
         document.getElementById('logger-stop').addEventListener('click', () => controlLogger('stop'));
         document.querySelectorAll('#log-filters input').forEach((checkbox) => checkbox.addEventListener('change', renderDebug));
@@ -100,16 +114,39 @@
                 const response = await fetch('/api/live', { cache: 'no-store' });
                 if (!response.ok) throw new Error('HTTP ' + response.status);
                 const values = await response.json();
+                if (!ds2Toggle.disabled) ds2Toggle.checked = values.ds2_enabled;
+                const ds2Message = !values.ds2_enabled
+                    ? 'DS2 disabled'
+                    : (!values.DS2_inited ? 'DS2 not initialized' : null);
                 document.querySelectorAll('[data-key]').forEach((node) => {
-                    const value = values[node.dataset.key];
-                    node.textContent = typeof value === 'number' ? value.toFixed(1) : value;
+                    const key = node.dataset.key;
+                    const value = values[key];
+                    node.textContent = ds2Keys.has(key) && ds2Message
+                        ? ds2Message
+                        : (typeof value === 'number' ? value.toFixed(1) : value);
                 });
-                document.getElementById('ecu').textContent = values.DS2_inited ? 'Connected' : 'Not connected';
+                document.getElementById('ecu').textContent = !values.ds2_enabled
+                    ? 'Disabled'
+                    : (values.DS2_inited ? 'Connected' : 'Not initialized');
                 statusLabel.textContent = 'Live';
                 statusLabel.classList.add('online');
             } catch (error) {
                 statusLabel.textContent = 'Connection lost';
                 statusLabel.classList.remove('online');
+            }
+        }
+        async function controlDs2(enabled) {
+            ds2Toggle.disabled = true;
+            try {
+                const response = await fetch('/api/ds2/' + (enabled ? 'enable' : 'disable'), { cache: 'no-store' });
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                const result = await response.json();
+                ds2Toggle.checked = result.ds2_enabled;
+                await refresh();
+            } catch (error) {
+                ds2Toggle.checked = !enabled;
+            } finally {
+                ds2Toggle.disabled = false;
             }
         }
         async function refreshDeviceInfo() {

@@ -25,7 +25,7 @@
 # write(). For BMW MS42 DS2, configure it for 9600 baud, 8 data bits,
 # even parity, and one stop bit (8E1).
 
-import time
+import time 
 
 try:
     _ticks_ms = time.ticks_ms
@@ -282,7 +282,7 @@ class DS2:
             if len(buf) < length:
                 return None
             frame = bytes(buf[:length])
-            del buf[:length]
+            buf[:] = buf[length:]  # Changed after testing with the real ECU; original: del buf[:length]
             return frame
         return None
 

@@ -5,12 +5,12 @@ from menu_layout import MENU
 
 CONFIG_FILE = "config.json"
 DEFAULT_CONFIG = {
-    "mainmenu_number": 0,
-    "submenu_number": 0,
-    "screen_enabled": True,
-    "brightness_level": 1,
+    "submenu_number": 1,
+    "brightness_level": 2,
     "ds2_enabled": False,
-    "wifi_enabled": False,
+    "mainmenu_number": 0,
+    "screen_enabled": True,
+    "wifi_enabled": True
 }
 
 

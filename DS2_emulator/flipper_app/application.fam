@@ -1,0 +1,15 @@
+App(
+    appid="bmw_ds2_ecu",
+    name="BMW DS2 ECU",
+    apptype=FlipperAppType.EXTERNAL,
+    entry_point="bmw_ds2_ecu_app",
+    stack_size=3 * 1024,
+    fap_category="Tools",
+    fap_version="1.0",
+    fap_description="Bench DS2 ECU emulator with editable engine values",
+    fap_author="OpenAI",
+    fap_weburl="https://developer.flipper.net/",
+    fap_icon_assets="assets",
+    fap_icon="ECU_10x10.png",
+    targets=["f7"],
+)
