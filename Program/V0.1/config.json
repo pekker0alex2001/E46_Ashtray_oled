@@ -4,5 +4,6 @@
   "ds2_enabled": true,
   "mainmenu_number": 1,
   "screen_enabled": true,
-  "wifi_enabled": true
+  "wifi_enabled": true,
+  "Sleep_time": 30
 }

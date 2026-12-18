@@ -34,5 +34,6 @@ class SystemState:
         self.brightness_level = 1
         self.ds2_enabled = False
         self.wifi_enabled = False
+        self.sleep_time = 30
         
 state = SystemState()

@@ -48,8 +48,9 @@ async def main():
     add_log("Starting DS2 handler", "system")
     asyncio.create_task(ds2_handler())
     
-    # Keep the main function running indefinitely
+    # Keep the main function running indefinitely, and check for ignition power losing.
     while True:
+        
         await asyncio.sleep(10)
 
 try:
