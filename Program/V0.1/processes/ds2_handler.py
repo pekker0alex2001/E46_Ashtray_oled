@@ -17,7 +17,7 @@ DS2_INIT_WAITING_TIME = 3000
 DS2_WAITING_TIME = 100
 
 # Chip nable signal handling
-CHIP_ENABLE_SIGNAL = Pin(17,Pin.OUT)
+CHIP_ENABLE_SIGNAL = Pin(22,Pin.OUT)
 
 # RP2040 MicroPython: parity=0 means EVEN parity, as required for DS2 8E1.
 # timeout=0 and timeout_char=0 let DS2.py handle protocol timeouts itself.
@@ -27,8 +27,8 @@ uart = UART(
     bits=8,
     parity=0,
     stop=1,
-    tx=Pin(8),
-    rx=Pin(9),
+    tx=Pin(4),
+    rx=Pin(5),
     timeout=0,
     timeout_char=0,
     rxbuf=512,

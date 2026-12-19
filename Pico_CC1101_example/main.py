@@ -7,7 +7,7 @@ The CC1101 is driven directly over SPI; no third-party modules are needed.
 from machine import Pin, SPI
 import time
 
-
+ 
 # Wiring: Pico SPI0 GP18=SCK, GP19=MOSI, GP16=MISO, GP17=CSn.
 # CC1101 GDO0 (async TX data input) connects to GP20.
 # A normally-open pushbutton from GP15 to GND starts a transmission.
@@ -102,7 +102,6 @@ def load_key(path="key.txt"):
     if frequency < 300000000 or frequency > 928000000:
         raise ValueError("Frequency is outside the CC1101 tuning range")
     return frequency, bits, key
-
 
 class CC1101:
     """Small CC1101 SPI driver configured for OOK asynchronous transmission."""
@@ -228,7 +227,6 @@ class CC1101:
         self.data.value(0)
         self._strobe(SIDLE)
 
-
 def send_marantec(radio, key, bits):
     """Transmit the 49-bit MSB-first Manchester waveform used by Marantec."""
     for _ in range(REPEATS):
@@ -252,7 +250,6 @@ def send_marantec(radio, key, bits):
     # with the next 10 ms low header and make it too long for Marantec decode.
     radio.data.value(0)
     time.sleep_us(INTER_FRAME_GAP_US)
-
 
 def main():
     frequency, bits, key = load_key()
@@ -299,8 +296,8 @@ def main():
                 time.sleep_ms(30)
         time.sleep_ms(10)
 
-
 try:
+
     main()
 except Exception as error:
     print("Stopped:", error)

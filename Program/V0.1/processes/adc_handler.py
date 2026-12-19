@@ -27,8 +27,8 @@ class get_average:
         # Calculate and return the new average
         return (self.total / self.size) *3.3 /65535
         
-oilPressure_Pin = ADC(Pin(26))
-AFR_Pin = ADC(Pin(27))
+oilPressure_Pin = ADC(Pin(27))
+AFR_Pin = ADC(Pin(26))
 
 oilPressure = get_average(size=10)
 AFR = get_average(size=10)

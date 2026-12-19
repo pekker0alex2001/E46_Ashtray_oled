@@ -627,7 +627,10 @@ class DS2:
             for i in range(count):
                 destination[i] = result[i] if i < len(result) else 0
             return len(result)
-        return result.decode("latin-1")
+        # MicroPython firmware builds often omit the latin-1 codec. Map each
+        # byte directly so this keeps latin-1's byte-to-codepoint behavior
+        # without relying on an installed codec.
+        return "".join(chr(value) for value in result)
 
     def getArray(self, data, *args):
         """Return payload bytes, or copy into a supplied destination buffer.

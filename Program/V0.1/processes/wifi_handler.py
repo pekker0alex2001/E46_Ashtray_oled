@@ -557,7 +557,7 @@ async def wifi_task():
         state.wifi_enabled
 
     Future Wi-Fi functionality should be implemented in
-    this task/service rather than in buttons.py.
+    this task/service rather than in ui.py.
 
     Examples for future additions:
 

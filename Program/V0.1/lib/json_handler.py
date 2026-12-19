@@ -10,7 +10,8 @@ DEFAULT_CONFIG = {
     "ds2_enabled": False,
     "mainmenu_number": 0,
     "screen_enabled": True,
-    "wifi_enabled": True
+    "wifi_enabled": True,
+    "sleep_time": 30
 }
 
 
@@ -32,6 +33,7 @@ def save_config():
         "brightness_level": state.brightness_level,
         "ds2_enabled": state.ds2_enabled,
         "wifi_enabled": state.wifi_enabled,
+        "sleep_time": state.sleep_time,
     }
     with open(CONFIG_FILE, "w") as config_file:
         ujson.dump(config, config_file)
@@ -74,12 +76,17 @@ def load_config():
     if not isinstance(wifi_enabled, bool):
         wifi_enabled = DEFAULT_CONFIG["wifi_enabled"]
 
+    sleep_time = config.get("sleep_time", DEFAULT_CONFIG["sleep_time"])
+    if not isinstance(sleep_time, bool):
+        sleep_time = DEFAULT_CONFIG["sleep_time"]
+
     state.mainmenu_number = mainmenu_number
     state.submenu_number = submenu_number
     state.screen_enabled = screen_enabled
     state.brightness_level = brightness_level
     state.ds2_enabled = ds2_enabled
     state.wifi_enabled = wifi_enabled
+    state.sleep_time = sleep_time
 
     # Create config.json on first boot so defaults are persisted immediately.
     if config_missing:

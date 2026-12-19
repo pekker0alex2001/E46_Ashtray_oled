@@ -1,248 +1,548 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#101820">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101820" />
     <title>E46 Live Data</title>
     <style>
-        :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #101820; color: #f3f6f8; }
-        body { max-width: 900px; margin: auto; padding: 20px; }
-        header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-        .header-controls { display: flex; align-items: center; gap: 14px; }
-        .ds2-toggle { display: inline-flex; align-items: center; gap: 8px; color: #c8d6df; font-size: .9rem; white-space: nowrap; }
-        .ds2-toggle input { appearance: none; width: 40px; height: 22px; margin: 0; border-radius: 12px; background: #456071; position: relative; cursor: pointer; transition: background .2s; }
-        .ds2-toggle input::before { content: ''; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px; border-radius: 50%; background: #fff; transition: transform .2s; }
-        .ds2-toggle input:checked { background: #27885b; }
-        .ds2-toggle input:checked::before { transform: translateX(18px); }
-        .ds2-toggle input:disabled { opacity: .55; cursor: wait; }
-        h1 { font-size: 1.5rem; margin: 0; }
-        #status { color: #f7b955; font-size: .9rem; }
-        #status.online { color: #58d68d; }
-        nav { display: flex; gap: 8px; margin-top: 20px; border-bottom: 1px solid #2b3d4a; }
-        nav button { background: transparent; color: #aab8c2; border: 0; border-bottom: 2px solid transparent; padding: 10px 14px; font: inherit; cursor: pointer; }
-        nav button.active { color: #fff; border-bottom-color: #58d68d; }
-        [hidden] { display: none !important; }
-        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 12px; margin-top: 20px; }
-        article { background: #1b2935; border: 1px solid #2b3d4a; border-radius: 10px; padding: 14px; }
-        article span { display: block; color: #aab8c2; font-size: .85rem; }
-        article strong { display: block; margin-top: 8px; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
-        footer { color: #aab8c2; font-size: .8rem; margin-top: 16px; }
-        #log { background: #0b1116; border: 1px solid #2b3d4a; border-radius: 10px; padding: 12px; min-height: 200px; max-height: 65vh; overflow: auto; white-space: pre-wrap; font: .85rem/1.5 ui-monospace, monospace; color: #c8d6df; }
-        #log-filters { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 16px 0 10px; color: #c8d6df; }
-        #log-filters label { display: inline-flex; align-items: center; gap: 6px; }
-        #logger-panel { margin-top: 18px; background: #1b2935; border: 1px solid #2b3d4a; border-radius: 10px; padding: 14px; }
-        #logger-panel button { margin-right: 8px; padding: 8px 12px; color: #f3f6f8; background: #2b3d4a; border: 1px solid #456071; border-radius: 6px; font: inherit; cursor: pointer; }
-        #logger-panel button:disabled { opacity: .5; cursor: default; }
-        #logger-files li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
-        #logger-files .log-file-name { min-width: 150px; }
-        #logger-files .log-action { display: inline-block; padding: 5px 9px; color: #f3f6f8; background: #2b3d4a; border: 1px solid #456071; border-radius: 5px; text-decoration: none; cursor: pointer; font: inherit; }
-        #logger-files .log-download { background: #24543f; border-color: #367557; }
-        #logger-files .log-delete { background: #51363a; border-color: #765057; }
-        #logger-status { color: #aab8c2; margin-left: 4px; }
-        #logger-files { margin: 10px 0 0; padding-left: 20px; }
+      :root {
+        color-scheme: dark;
+        font-family: system-ui, sans-serif;
+        background: #101820;
+        color: #f3f6f8;
+      }
+      body {
+        max-width: 900px;
+        margin: auto;
+        padding: 20px;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+      .header-controls {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .ds2-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: #c8d6df;
+        font-size: 0.9rem;
+        white-space: nowrap;
+      }
+      .ds2-toggle input {
+        appearance: none;
+        width: 40px;
+        height: 22px;
+        margin: 0;
+        border-radius: 12px;
+        background: #456071;
+        position: relative;
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+      .ds2-toggle input::before {
+        content: "";
+        position: absolute;
+        width: 16px;
+        height: 16px;
+        left: 3px;
+        top: 3px;
+        border-radius: 50%;
+        background: #fff;
+        transition: transform 0.2s;
+      }
+      .ds2-toggle input:checked {
+        background: #27885b;
+      }
+      .ds2-toggle input:checked::before {
+        transform: translateX(18px);
+      }
+      .ds2-toggle input:disabled {
+        opacity: 0.55;
+        cursor: wait;
+      }
+      h1 {
+        font-size: 1.5rem;
+        margin: 0;
+      }
+      #status {
+        color: #f7b955;
+        font-size: 0.9rem;
+      }
+      #status.online {
+        color: #58d68d;
+      }
+      nav {
+        display: flex;
+        gap: 8px;
+        margin-top: 20px;
+        border-bottom: 1px solid #2b3d4a;
+      }
+      nav button {
+        background: transparent;
+        color: #aab8c2;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        padding: 10px 14px;
+        font: inherit;
+        cursor: pointer;
+      }
+      nav button.active {
+        color: #fff;
+        border-bottom-color: #58d68d;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+        gap: 12px;
+        margin-top: 20px;
+      }
+      article {
+        background: #1b2935;
+        border: 1px solid #2b3d4a;
+        border-radius: 10px;
+        padding: 14px;
+      }
+      article span {
+        display: block;
+        color: #aab8c2;
+        font-size: 0.85rem;
+      }
+      article strong {
+        display: block;
+        margin-top: 8px;
+        font-size: 1.4rem;
+        font-variant-numeric: tabular-nums;
+      }
+      footer {
+        color: #aab8c2;
+        font-size: 0.8rem;
+        margin-top: 16px;
+      }
+      #log {
+        background: #0b1116;
+        border: 1px solid #2b3d4a;
+        border-radius: 10px;
+        padding: 12px;
+        min-height: 200px;
+        max-height: 65vh;
+        overflow: auto;
+        white-space: pre-wrap;
+        font:
+          0.85rem/1.5 ui-monospace,
+          monospace;
+        color: #c8d6df;
+      }
+      #log-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        margin: 16px 0 10px;
+        color: #c8d6df;
+      }
+      #log-filters label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      #logger-panel {
+        margin-top: 18px;
+        background: #1b2935;
+        border: 1px solid #2b3d4a;
+        border-radius: 10px;
+        padding: 14px;
+      }
+      #logger-panel button {
+        margin-right: 8px;
+        padding: 8px 12px;
+        color: #f3f6f8;
+        background: #2b3d4a;
+        border: 1px solid #456071;
+        border-radius: 6px;
+        font: inherit;
+        cursor: pointer;
+      }
+      #logger-panel button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      #logger-files li {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 8px 0;
+      }
+      #logger-files .log-file-name {
+        min-width: 150px;
+      }
+      #logger-files .log-action {
+        display: inline-block;
+        padding: 5px 9px;
+        color: #f3f6f8;
+        background: #2b3d4a;
+        border: 1px solid #456071;
+        border-radius: 5px;
+        text-decoration: none;
+        cursor: pointer;
+        font: inherit;
+      }
+      #logger-files .log-download {
+        background: #24543f;
+        border-color: #367557;
+      }
+      #logger-files .log-delete {
+        background: #51363a;
+        border-color: #765057;
+      }
+      #logger-status {
+        color: #aab8c2;
+        margin-left: 4px;
+      }
+      #logger-files {
+        margin: 10px 0 0;
+        padding-left: 20px;
+      }
     </style>
-</head>
-<body>
-    <header><h1>E46 Live Data</h1><div class="header-controls"><label class="ds2-toggle" for="ds2-toggle"><span>DS2</span><input id="ds2-toggle" type="checkbox" aria-label="Enable DS2 communication"></label><div id="status">Connecting…</div></div></header>
-    <nav aria-label="Main menu"><button class="active" data-tab="live" aria-selected="true">Live Data</button><button data-tab="debug" aria-selected="false">Debug</button></nav>
+  </head>
+  <body>
+    <header>
+      <h1>E46 Live Data</h1>
+      <div class="header-controls">
+        <label class="ds2-toggle" for="ds2-toggle"
+          ><span>DS2</span
+          ><input
+            id="ds2-toggle"
+            type="checkbox"
+            aria-label="Enable DS2 communication"
+        /></label>
+        <div id="status">Connecting…</div>
+      </div>
+    </header>
+    <nav aria-label="Main menu">
+      <button class="active" data-tab="live" aria-selected="true">
+        Live Data</button
+      ><button data-tab="debug" aria-selected="false">Debug</button>
+    </nav>
     <main id="live-view" class="grid">
-        <article><span>Engine speed</span><strong><b data-key="rpm">--</b> rpm</strong></article>
-        <article><span>Vehicle speed</span><strong><b data-key="speed">--</b> km/h</strong></article>
-        <article><span>Oil pressure</span><strong><b data-key="oil_pressure">--</b> bar</strong></article>
-        <article><span>Air/fuel ratio</span><strong><b data-key="afr">--</b></strong></article>
-        <article><span>Lambda</span><strong><b data-key="lambda_value">--</b></strong></article>
-        <article><span>Throttle</span><strong><b data-key="tps">--</b> %</strong></article>
-        <article><span>MAF</span><strong><b data-key="maf">--</b></strong></article>
-        <article><span>Intake air</span><strong><b data-key="iat_temperature">--</b> °C</strong></article>
-        <article><span>Coolant</span><strong><b data-key="coolant_temperature">--</b> °C</strong></article>
-        <article><span>Oil temperature</span><strong><b data-key="oil_temperature">--</b> °C</strong></article>
-        <article><span>Ignition</span><strong><b data-key="igition_deg">--</b> °</strong></article>
-        <article><span>Injection time</span><strong><b data-key="injection_time">--</b> ms</strong></article>
-        <article><span>Battery</span><strong><b data-key="battery_voltage">--</b> V</strong></article>
-        <article><span>Short fuel trim 1</span><strong><b data-key="short_fuel_trim_1">--</b> %</strong></article>
-        <article><span>Short fuel trim 2</span><strong><b data-key="short_fuel_trim_2">--</b> %</strong></article>
-        <article><span>Engine load</span><strong><b data-key="engine_load">--</b> %</strong></article>
+      <article>
+        <span>Engine speed</span><strong><b data-key="rpm">--</b> rpm</strong>
+      </article>
+      <article>
+        <span>Vehicle speed</span
+        ><strong><b data-key="speed">--</b> km/h</strong>
+      </article>
+      <article>
+        <span>Oil pressure</span
+        ><strong><b data-key="oil_pressure">--</b> bar</strong>
+      </article>
+      <article>
+        <span>Air/fuel ratio</span><strong><b data-key="afr">--</b></strong>
+      </article>
+      <article>
+        <span>Lambda</span><strong><b data-key="lambda_value">--</b></strong>
+      </article>
+      <article>
+        <span>Throttle</span><strong><b data-key="tps">--</b> %</strong>
+      </article>
+      <article>
+        <span>MAF</span><strong><b data-key="maf">--</b></strong>
+      </article>
+      <article>
+        <span>Intake air</span
+        ><strong><b data-key="iat_temperature">--</b> °C</strong>
+      </article>
+      <article>
+        <span>Coolant</span
+        ><strong><b data-key="coolant_temperature">--</b> °C</strong>
+      </article>
+      <article>
+        <span>Oil temperature</span
+        ><strong><b data-key="oil_temperature">--</b> °C</strong>
+      </article>
+      <article>
+        <span>Ignition</span><strong><b data-key="igition_deg">--</b> °</strong>
+      </article>
+      <article>
+        <span>Injection time</span
+        ><strong><b data-key="injection_time">--</b> ms</strong>
+      </article>
+      <article>
+        <span>Battery</span
+        ><strong><b data-key="battery_voltage">--</b> V</strong>
+      </article>
+      <article>
+        <span>Short fuel trim 1</span
+        ><strong><b data-key="short_fuel_trim_1">--</b> %</strong>
+      </article>
+      <article>
+        <span>Short fuel trim 2</span
+        ><strong><b data-key="short_fuel_trim_2">--</b> %</strong>
+      </article>
+      <article>
+        <span>Engine load</span
+        ><strong><b data-key="engine_load">--</b> %</strong>
+      </article>
     </main>
     <section id="debug-view" hidden>
-        <div id="log-filters" aria-label="Filter log events">
-            <label><input type="checkbox" value="buttons" checked> Buttons</label>
-            <label><input type="checkbox" value="ds2" checked> DS2</label>
-            <label><input type="checkbox" value="adc" checked> ADC</label>
-            <label><input type="checkbox" value="wifi" checked> Wi-Fi</label>
-            <label><input type="checkbox" value="logger" checked> Logger</label>
-            <label><input type="checkbox" value="system" checked> System</label>
-        </div>
-        <pre id="log" aria-live="polite">Waiting for device log...</pre>
+      <div id="log-filters" aria-label="Filter log events">
+        <label><input type="checkbox" value="buttons" checked /> Buttons</label>
+        <label><input type="checkbox" value="ds2" checked /> DS2</label>
+        <label><input type="checkbox" value="adc" checked /> ADC</label>
+        <label><input type="checkbox" value="wifi" checked /> Wi-Fi</label>
+        <label><input type="checkbox" value="cc1101" checked /> CC1101</label>
+        <label><input type="checkbox" value="logger" checked /> Logger</label>
+        <label><input type="checkbox" value="system" checked /> System</label>
+      </div>
+      <pre id="log" aria-live="polite">Waiting for device log...</pre>
     </section>
     <section id="logger-panel" aria-label="Data logger">
-        <b>MLG Logger</b>
-        <button id="logger-start" type="button">Start recording</button>
-        <button id="logger-stop" type="button" disabled>Stop recording</button>
-        <span id="logger-status">Logger stopped</span>
-        <ul id="logger-files"></ul>
+      <b>MLG Logger</b>
+      <button id="logger-start" type="button">Start recording</button>
+      <button id="logger-stop" type="button" disabled>Stop recording</button>
+      <span id="logger-status">Logger stopped</span>
+      <ul id="logger-files"></ul>
     </section>
-    <footer id="live-footer">Open at <a id="hostname-link" href="http://viwepoint.local">http://viwepoint.local</a>. Values refresh twice per second. ECU status: <b id="ecu">--</b></footer>
+    <footer id="live-footer">
+      Open at
+      <a id="hostname-link" href="http://viwepoint.local"
+        >http://viwepoint.local</a
+      >. Values refresh twice per second. ECU status: <b id="ecu">--</b>
+    </footer>
     <script>
-        const statusLabel = document.getElementById('status');
-        let currentTab = 'live';
-        let debugEntries = [];
-        const ds2Keys = new Set([
-            'rpm', 'speed', 'tps', 'maf', 'iat_temperature', 'coolant_temperature',
-            'oil_temperature', 'igition_deg', 'injection_time', 'battery_voltage',
-            'short_fuel_trim_1', 'short_fuel_trim_2', 'engine_load'
-        ]);
-        const ds2Toggle = document.getElementById('ds2-toggle');
-        ds2Toggle.addEventListener('change', () => controlDs2(ds2Toggle.checked));
-        document.getElementById('logger-start').addEventListener('click', () => controlLogger('start'));
-        document.getElementById('logger-stop').addEventListener('click', () => controlLogger('stop'));
-        document.querySelectorAll('#log-filters input').forEach((checkbox) => checkbox.addEventListener('change', renderDebug));
-        document.querySelectorAll('[data-tab]').forEach((button) => button.addEventListener('click', () => {
-            currentTab = button.dataset.tab;
-            document.querySelectorAll('[data-tab]').forEach((item) => {
-                const selected = item === button;
-                item.classList.toggle('active', selected);
-                item.setAttribute('aria-selected', selected);
+      const statusLabel = document.getElementById("status");
+      let currentTab = "live";
+      let debugEntries = [];
+      const ds2Keys = new Set([
+        "rpm",
+        "speed",
+        "tps",
+        "maf",
+        "iat_temperature",
+        "coolant_temperature",
+        "oil_temperature",
+        "igition_deg",
+        "injection_time",
+        "battery_voltage",
+        "short_fuel_trim_1",
+        "short_fuel_trim_2",
+        "engine_load",
+      ]);
+      const ds2Toggle = document.getElementById("ds2-toggle");
+      ds2Toggle.addEventListener("change", () => controlDs2(ds2Toggle.checked));
+      document
+        .getElementById("logger-start")
+        .addEventListener("click", () => controlLogger("start"));
+      document
+        .getElementById("logger-stop")
+        .addEventListener("click", () => controlLogger("stop"));
+      document
+        .querySelectorAll("#log-filters input")
+        .forEach((checkbox) =>
+          checkbox.addEventListener("change", renderDebug),
+        );
+      document.querySelectorAll("[data-tab]").forEach((button) =>
+        button.addEventListener("click", () => {
+          currentTab = button.dataset.tab;
+          document.querySelectorAll("[data-tab]").forEach((item) => {
+            const selected = item === button;
+            item.classList.toggle("active", selected);
+            item.setAttribute("aria-selected", selected);
+          });
+          document.getElementById("live-view").hidden = currentTab !== "live";
+          document.getElementById("live-footer").hidden = currentTab !== "live";
+          document.getElementById("debug-view").hidden = currentTab !== "debug";
+          if (currentTab === "debug") refreshDebug();
+        }),
+      );
+      async function refresh() {
+        try {
+          const response = await fetch("/api/live", { cache: "no-store" });
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          const values = await response.json();
+          if (!ds2Toggle.disabled) ds2Toggle.checked = values.ds2_enabled;
+          const ds2Message = !values.ds2_enabled
+            ? "DS2 disabled"
+            : !values.DS2_inited
+              ? "DS2 not initialized"
+              : null;
+          document.querySelectorAll("[data-key]").forEach((node) => {
+            const key = node.dataset.key;
+            const value = values[key];
+            node.textContent =
+              ds2Keys.has(key) && ds2Message
+                ? ds2Message
+                : typeof value === "number"
+                  ? value.toFixed(1)
+                  : value;
+          });
+          document.getElementById("ecu").textContent = !values.ds2_enabled
+            ? "Disabled"
+            : values.DS2_inited
+              ? "Connected"
+              : "Not initialized";
+          statusLabel.textContent = "Live";
+          statusLabel.classList.add("online");
+        } catch (error) {
+          statusLabel.textContent = "Connection lost";
+          statusLabel.classList.remove("online");
+        }
+      }
+      async function controlDs2(enabled) {
+        ds2Toggle.disabled = true;
+        try {
+          const response = await fetch(
+            "/api/ds2/" + (enabled ? "enable" : "disable"),
+            { cache: "no-store" },
+          );
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          const result = await response.json();
+          ds2Toggle.checked = result.ds2_enabled;
+          await refresh();
+        } catch (error) {
+          ds2Toggle.checked = !enabled;
+        } finally {
+          ds2Toggle.disabled = false;
+        }
+      }
+      async function refreshDeviceInfo() {
+        try {
+          const response = await fetch("/api/info", { cache: "no-store" });
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          const data = await response.json();
+          const url = "http://" + data.hostname + ".local";
+          const link = document.getElementById("hostname-link");
+          link.href = url;
+          link.textContent = url;
+        } catch (error) {
+          // Keep the default link when device info cannot be fetched.
+        }
+      }
+      async function refreshLogger() {
+        try {
+          const response = await fetch("/api/logger/status", {
+            cache: "no-store",
+          });
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          const data = await response.json();
+          document.getElementById("logger-start").disabled = data.active;
+          document.getElementById("logger-stop").disabled = !data.active;
+          document.getElementById("logger-status").textContent = data.active
+            ? "Recording " + data.filename
+            : "Logger stopped";
+          const list = document.getElementById("logger-files");
+          list.replaceChildren();
+          data.files
+            .slice()
+            .reverse()
+            .forEach((filename) => {
+              const item = document.createElement("li");
+              const name = document.createElement("span");
+              name.className = "log-file-name";
+              name.textContent = filename;
+              item.appendChild(name);
+              const link = document.createElement("a");
+              link.href = "/logs/" + encodeURIComponent(filename);
+              link.className = "log-action log-download";
+              link.textContent = "Download";
+              item.appendChild(link);
+              const removeButton = document.createElement("button");
+              removeButton.type = "button";
+              removeButton.className = "log-action log-delete";
+              removeButton.textContent = "Delete";
+              removeButton.addEventListener("click", () => deleteLog(filename));
+              item.appendChild(removeButton);
+              list.appendChild(item);
             });
-            document.getElementById('live-view').hidden = currentTab !== 'live';
-            document.getElementById('live-footer').hidden = currentTab !== 'live';
-            document.getElementById('debug-view').hidden = currentTab !== 'debug';
-            if (currentTab === 'debug') refreshDebug();
-        }));
-        async function refresh() {
-            try {
-                const response = await fetch('/api/live', { cache: 'no-store' });
-                if (!response.ok) throw new Error('HTTP ' + response.status);
-                const values = await response.json();
-                if (!ds2Toggle.disabled) ds2Toggle.checked = values.ds2_enabled;
-                const ds2Message = !values.ds2_enabled
-                    ? 'DS2 disabled'
-                    : (!values.DS2_inited ? 'DS2 not initialized' : null);
-                document.querySelectorAll('[data-key]').forEach((node) => {
-                    const key = node.dataset.key;
-                    const value = values[key];
-                    node.textContent = ds2Keys.has(key) && ds2Message
-                        ? ds2Message
-                        : (typeof value === 'number' ? value.toFixed(1) : value);
-                });
-                document.getElementById('ecu').textContent = !values.ds2_enabled
-                    ? 'Disabled'
-                    : (values.DS2_inited ? 'Connected' : 'Not initialized');
-                statusLabel.textContent = 'Live';
-                statusLabel.classList.add('online');
-            } catch (error) {
-                statusLabel.textContent = 'Connection lost';
-                statusLabel.classList.remove('online');
-            }
+        } catch (error) {
+          document.getElementById("logger-status").textContent =
+            "Logger status unavailable";
         }
-        async function controlDs2(enabled) {
-            ds2Toggle.disabled = true;
-            try {
-                const response = await fetch('/api/ds2/' + (enabled ? 'enable' : 'disable'), { cache: 'no-store' });
-                if (!response.ok) throw new Error('HTTP ' + response.status);
-                const result = await response.json();
-                ds2Toggle.checked = result.ds2_enabled;
-                await refresh();
-            } catch (error) {
-                ds2Toggle.checked = !enabled;
-            } finally {
-                ds2Toggle.disabled = false;
-            }
+      }
+      async function controlLogger(action) {
+        try {
+          const response = await fetch("/api/logger/" + action, {
+            cache: "no-store",
+          });
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          await refreshLogger();
+        } catch (error) {
+          document.getElementById("logger-status").textContent =
+            "Unable to " + action + " recording";
         }
-        async function refreshDeviceInfo() {
-            try {
-                const response = await fetch('/api/info', { cache: 'no-store' });
-                if (!response.ok) throw new Error('HTTP ' + response.status);
-                const data = await response.json();
-                const url = 'http://' + data.hostname + '.local';
-                const link = document.getElementById('hostname-link');
-                link.href = url;
-                link.textContent = url;
-            } catch (error) {
-                // Keep the default link when device info cannot be fetched.
-            }
+      }
+      async function deleteLog(filename) {
+        if (!window.confirm("Delete " + filename + "? This cannot be undone."))
+          return;
+        try {
+          const response = await fetch(
+            "/api/log/delete/" + encodeURIComponent(filename),
+            { cache: "no-store" },
+          );
+          const result = await response.json();
+          if (!response.ok || !result.ok)
+            throw new Error(result.error || "HTTP " + response.status);
+          await refreshLogger();
+        } catch (error) {
+          document.getElementById("logger-status").textContent =
+            "Unable to delete log: " + error.message;
         }
-        async function refreshLogger() {
-            try {
-                const response = await fetch('/api/logger/status', { cache: 'no-store' });
-                if (!response.ok) throw new Error('HTTP ' + response.status);
-                const data = await response.json();
-                document.getElementById('logger-start').disabled = data.active;
-                document.getElementById('logger-stop').disabled = !data.active;
-                document.getElementById('logger-status').textContent = data.active
-                    ? 'Recording ' + data.filename
-                    : 'Logger stopped';
-                const list = document.getElementById('logger-files');
-                list.replaceChildren();
-                data.files.slice().reverse().forEach((filename) => {
-                    const item = document.createElement('li');
-                    const name = document.createElement('span');
-                    name.className = 'log-file-name';
-                    name.textContent = filename;
-                    item.appendChild(name);
-                    const link = document.createElement('a');
-                    link.href = '/logs/' + encodeURIComponent(filename);
-                    link.className = 'log-action log-download';
-                    link.textContent = 'Download';
-                    item.appendChild(link);
-                    const removeButton = document.createElement('button');
-                    removeButton.type = 'button';
-                    removeButton.className = 'log-action log-delete';
-                    removeButton.textContent = 'Delete';
-                    removeButton.addEventListener('click', () => deleteLog(filename));
-                    item.appendChild(removeButton);
-                    list.appendChild(item);
-                });
-            } catch (error) {
-                document.getElementById('logger-status').textContent = 'Logger status unavailable';
-            }
+      }
+      async function refreshDebug() {
+        try {
+          const response = await fetch("/api/debug", { cache: "no-store" });
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          const data = await response.json();
+          debugEntries = data.logs;
+          renderDebug();
+        } catch (error) {
+          document.getElementById("log").textContent =
+            "Unable to load device log.";
         }
-        async function controlLogger(action) {
-            try {
-                const response = await fetch('/api/logger/' + action, { cache: 'no-store' });
-                if (!response.ok) throw new Error('HTTP ' + response.status);
-                await refreshLogger();
-            } catch (error) {
-                document.getElementById('logger-status').textContent = 'Unable to ' + action + ' recording';
-            }
-        }
-        async function deleteLog(filename) {
-            if (!window.confirm('Delete ' + filename + '? This cannot be undone.')) return;
-            try {
-                const response = await fetch('/api/log/delete/' + encodeURIComponent(filename), { cache: 'no-store' });
-                const result = await response.json();
-                if (!response.ok || !result.ok) throw new Error(result.error || ('HTTP ' + response.status));
-                await refreshLogger();
-            } catch (error) {
-                document.getElementById('logger-status').textContent = 'Unable to delete log: ' + error.message;
-            }
-        }
-        async function refreshDebug() {
-            try {
-                const response = await fetch('/api/debug', { cache: 'no-store' });
-                if (!response.ok) throw new Error('HTTP ' + response.status);
-                const data = await response.json();
-                debugEntries = data.logs;
-                renderDebug();
-            } catch (error) {
-                document.getElementById('log').textContent = 'Unable to load device log.';
-            }
-        }
-        function renderDebug() {
-            const enabled = new Set(Array.from(document.querySelectorAll('#log-filters input:checked'), (checkbox) => checkbox.value));
-            const visible = debugEntries.filter((entry) => enabled.has(entry.source));
-            const log = document.getElementById('log');
-            log.textContent = visible.length
-                ? visible.slice().reverse().map((entry) => '[' + entry.source.toUpperCase() + '] ' + entry.message).join('\n')
-                : (debugEntries.length ? 'No events match the selected filters.' : 'No debug messages yet.');
-            log.scrollTop = 0;
-        }
-        refresh();
-        refreshDeviceInfo();
-        refreshLogger();
-        setInterval(refresh, 500);
-        setInterval(refreshLogger, 2000);
-        setInterval(() => { if (currentTab === 'debug') refreshDebug(); }, 1000);
+      }
+      function renderDebug() {
+        const enabled = new Set(
+          Array.from(
+            document.querySelectorAll("#log-filters input:checked"),
+            (checkbox) => checkbox.value,
+          ),
+        );
+        const visible = debugEntries.filter((entry) =>
+          enabled.has(entry.source),
+        );
+        const log = document.getElementById("log");
+        log.textContent = visible.length
+          ? visible
+              .slice()
+              .reverse()
+              .map(
+                (entry) =>
+                  "[" + entry.source.toUpperCase() + "] " + entry.message,
+              )
+              .join("\n")
+          : debugEntries.length
+            ? "No events match the selected filters."
+            : "No debug messages yet.";
+        log.scrollTop = 0;
+      }
+      refresh();
+      refreshDeviceInfo();
+      refreshLogger();
+      setInterval(refresh, 500);
+      setInterval(refreshLogger, 2000);
+      setInterval(() => {
+        if (currentTab === "debug") refreshDebug();
+      }, 1000);
     </script>
-</body>
+  </body>
 </html>
