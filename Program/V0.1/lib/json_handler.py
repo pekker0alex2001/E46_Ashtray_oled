@@ -11,7 +11,11 @@ DEFAULT_CONFIG = {
     "mainmenu_number": 0,
     "screen_enabled": True,
     "wifi_enabled": True,
+<<<<<<< HEAD
     "sleep_time": 30
+=======
+    "Sleep_time": 30
+>>>>>>> 3c8eb2d3bec870d680ab64148780ac73dcad9a69
 }
 
 
@@ -33,7 +37,11 @@ def save_config():
         "brightness_level": state.brightness_level,
         "ds2_enabled": state.ds2_enabled,
         "wifi_enabled": state.wifi_enabled,
+<<<<<<< HEAD
         "sleep_time": state.sleep_time,
+=======
+        "Sleep_time": state.sleep_time
+>>>>>>> 3c8eb2d3bec870d680ab64148780ac73dcad9a69
     }
     with open(CONFIG_FILE, "w") as config_file:
         ujson.dump(config, config_file)
@@ -78,7 +86,11 @@ def load_config():
 
     sleep_time = config.get("sleep_time", DEFAULT_CONFIG["sleep_time"])
     if not isinstance(sleep_time, bool):
+<<<<<<< HEAD
         sleep_time = DEFAULT_CONFIG["sleep_time"]
+=======
+            sleep_time = DEFAULT_CONFIG["sleep_time"]
+>>>>>>> 3c8eb2d3bec870d680ab64148780ac73dcad9a69
 
     state.mainmenu_number = mainmenu_number
     state.submenu_number = submenu_number

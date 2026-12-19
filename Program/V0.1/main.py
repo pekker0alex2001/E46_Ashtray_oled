@@ -46,6 +46,7 @@ async def main():
     
     # Keep the main function running indefinitely
     while True:
+        
         await asyncio.sleep(10)
 
 try:

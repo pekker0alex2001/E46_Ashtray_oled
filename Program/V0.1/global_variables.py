@@ -34,9 +34,13 @@ class SystemState:
         self.brightness_level = 1
         self.ds2_enabled = False
         self.wifi_enabled = False
+<<<<<<< HEAD
         self.sleep_time = 29
 
         # Process variables
         self.subGhzStatus = 0
+=======
+        self.sleep_time = 30
+>>>>>>> 3c8eb2d3bec870d680ab64148780ac73dcad9a69
         
 state = SystemState()
