@@ -7,7 +7,7 @@ import time
 from sh1106 import SH1106_I2C
 
 from boot_logo import IMAGE, WIDTH, HEIGHT
-from global_variables import state
+from global_variables import SLEEP_TIME_OPTIONS, state
 from menu_layout import (MENU)
 from debug_log import add_log
 from json_handler import save_config
@@ -20,6 +20,9 @@ from CC1101 import send_key
 DISPLAY_WIDTH = 128
 DISPLAY_HEIGHT = 64
 DISPLAY_ADDRESS = 0x3C
+GARAGE_FEEDBACK_MS = 1500
+garage_feedback_until = None
+BRIGHTNESS_CONTRAST = {1: 32, 2: 96, 3: 255}
 
 i2c = I2C(0, scl=Pin(13), sda=Pin(12), freq=400000)
 display = SH1106_I2C(
@@ -29,7 +32,11 @@ display = SH1106_I2C(
     addr=DISPLAY_ADDRESS,
 )
 
+def set_display_brightness(level):
+    display.contrast(BRIGHTNESS_CONTRAST.get(level, BRIGHTNESS_CONTRAST[2]))
+
 def display_boot_logo():
+    set_display_brightness(state.brightness_level)
     logo = framebuf.FrameBuffer(
         IMAGE,
         WIDTH,
@@ -39,6 +46,18 @@ def display_boot_logo():
     display.fill(0)
     display.blit(logo, 0, 0)
     display.show()
+
+def display_sleep():
+    NEXT_LIGHT.value(0)
+    SELECT_LIGHT.value(0)
+    display.poweron()
+    display.fill(0)
+    display.show()
+    time.sleep_ms(50)
+    display.poweroff()
+
+def display_wake():
+    display.poweron()
 
 def draw_menu_value(l_text, l_textHeight, l_scale=1):
     if l_textHeight == 40 and l_scale == 1:
@@ -80,18 +99,15 @@ def draw_menu_bar(l_currentItem, l_MaxItem):
     l_width_available = DISPLAY_WIDTH - (l_margin*2) - (l_spacing * (l_MaxItem - 1))
 
     l_normal_width = l_width_available // l_MaxItem
-    l_remainer = l_width_available - (l_normal_width * l_MaxItem)
+    l_remainder = l_width_available - (l_normal_width * l_MaxItem)
 
     for index in range(l_MaxItem):
-        l_width = l_normal_width
-
-        if index == l_MaxItem - 1:
-            l_width += l_remainer
+        l_width = l_normal_width + (1 if index < l_remainder else 0)
 
         if index==l_currentItem:
-            l_height = 4
+            l_height = 7
         else:
-            l_height = 2
+            l_height = 4
 
         display.fill_rect(l_x,l_y,l_width,l_height,1)
 
@@ -99,6 +115,18 @@ def draw_menu_bar(l_currentItem, l_MaxItem):
  
 def _draw_current_screen():
     display.fill(0)
+
+    feedback_active = state.subGhzStatus == 1
+    if (not feedback_active and garage_feedback_until is not None and
+            time.ticks_diff(garage_feedback_until, time.ticks_ms()) > 0):
+        feedback_active = True
+
+    if feedback_active:
+        display.rect(8, 12, DISPLAY_WIDTH - 16, DISPLAY_HEIGHT - 24, 1)
+        draw_menu_value("Sending garage key", 24)
+        draw_menu_value("Please wait...", 40)
+        display.show()
+        return
 
     if not state.screen_enabled:
         display.show()
@@ -118,28 +146,34 @@ def _draw_current_screen():
 def _menu_value(item):
     values = {
         # Live data
-        "Oil pressure": "{:.1f} bar".format(state.oil_pressure),
-        "AFR": "{:.1f}".format(state.afr),
-        "lambda": "{:.1f}".format(state.lambda_value),
+        "Oil pressure": "{:.2f} bar".format(state.oil_pressure),
+        "AFR": "{:.3f}".format(state.afr),
+        "lambda": "{:.3f}".format(state.lambda_value),
         "engine speed": str(state.rpm),
         "vehicle speed": "{:.1f} km/h".format(state.speed),
         "tps": "{:.1f} %".format(state.tps),
-        "MAF load": "{:.1f} kg/h".format(state.maf),
+        "MAF load": "{:.2f} kg/h".format(state.maf),
         "IAT temp": "{:.1f} c".format(state.iat_temperature),
         "coolant temp": "{:.1f} c".format(state.coolant_temperature),
         "Oil temp": "{:.1f} C".format(state.oil_temperature),
         "igintion advance": "{:.1f} deg".format(state.igition_deg),
         "injection time": "{:.1f} ms".format(state.injection_time),
-        "Battery voltage": "{:.1f} V".format(state.battery_voltage),
+        "Battery voltage": "{:.2f} V".format(state.battery_voltage),
         "Fuel trim 1": "{:.1f} %".format(state.short_fuel_trim_1),
         "Fuel trim 2": "{:.1f} %".format(state.short_fuel_trim_2),
-        "engine load": "{:.1f} mg/s".format(state.engine_load),
+        "engine load": "{:.2f} mg/s".format(state.engine_load),
+        "Ignition": "On" if state.ignition_on else "Off",
         # Settings
         "Turn Off": "Shut down",
         "K-Line": "Enabled" if state.ds2_enabled else "Disabled",
-        "Brightness": str(state.brightness_level),
+        "Brightness": {
+            1: "Low",
+            2: "Medium",
+            3: "High",
+        }.get(state.brightness_level, "Medium"),
         "WiFi Hotspot": "Enabled" if state.wifi_enabled else "Disabled",
-        "sleep time": str(state.sleep_time),
+        "sleep time": ("Never" if state.sleep_time == 0
+                       else "{} s".format(state.sleep_time)),
         # Sub GHZ
         "Garage": {
             1: "Sending...",
@@ -153,11 +187,15 @@ def _menu_value(item):
                 "Battery voltage", "Fuel trim 1", "Fuel trim 2", "engine load"):
         if not state.ds2_enabled:
             return "DS2 disabled"
+        if not state.ignition_on:
+            return "Locked: no ignition"
         if not state.DS2_inited:
             return "DS2 not inited"
     return values.get(item, "INVALID")
 
 async def _send_garage_key():
+    global garage_feedback_until
+    garage_feedback_until = time.ticks_add(time.ticks_ms(), GARAGE_FEEDBACK_MS)
     state.subGhzStatus = 1
     add_log("Starting garage key transmission", "cc1101")
     try:
@@ -173,13 +211,15 @@ def _start_garage_key():
         asyncio.create_task(_send_garage_key())
 
 # Next and select buttons, plus their shared illumination ring.
-NEXT_BUTTON = Pin(7, Pin.IN)
-SELECT_BUTTON = Pin(8, Pin.IN)
-BUTTON_LIGHTS = Pin(2, Pin.OUT)
+NEXT_BUTTON = Pin(7, Pin.IN, Pin.PULL_DOWN)
+SELECT_BUTTON = Pin(8, Pin.IN, Pin.PULL_DOWN)
+NEXT_LIGHT = Pin(2, Pin.OUT)
+SELECT_LIGHT = Pin(3, Pin.OUT)
 LONG_PRESS_MS = 500
 
 def _button_light():
-    BUTTON_LIGHTS.value(0 if state.mainmenu_number == -1 else 1)
+    NEXT_LIGHT.value(0 if state.mainmenu_number == -1 else 1)
+    SELECT_LIGHT.value(0 if state.mainmenu_number == -1 else 1)
 
 def _change_menu(next_action=0, select_action=0):
     if not state.screen_enabled:
@@ -208,13 +248,22 @@ def _change_menu(next_action=0, select_action=0):
         else:
             item = MENU[state.mainmenu_number][state.submenu_number]
             if item == "Turn Off":
-                state.screen_enabled = False
+                state.sleep_requested = True
             elif item == "K-Line":
                 state.ds2_enabled = not state.ds2_enabled
             elif item == "Brightness":
                 state.brightness_level = state.brightness_level % 3 + 1
+                set_display_brightness(state.brightness_level)
             elif item == "WiFi Hotspot":
                 state.wifi_enabled = not state.wifi_enabled
+            elif item == "sleep time":
+                try:
+                    current_index = SLEEP_TIME_OPTIONS.index(state.sleep_time)
+                except ValueError:
+                    current_index = -1
+                state.sleep_time = SLEEP_TIME_OPTIONS[
+                    (current_index + 1) % len(SLEEP_TIME_OPTIONS)
+                ]
             elif item == "Garage":
                 return "garage"
     elif select_action == 2 and state.submenu_number != 0:
@@ -255,7 +304,7 @@ async def ui_handler():
     both_pressed_since = None
     both_press_handled = False
 
-    while True:
+    while not state.sleep_requested:
         _button_light()
         next_action = _poll_button(NEXT_BUTTON, "Next", buttons["next"])
         select_action = _poll_button(SELECT_BUTTON, "Select", buttons["select"])

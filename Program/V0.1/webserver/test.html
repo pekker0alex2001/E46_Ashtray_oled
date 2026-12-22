@@ -271,7 +271,7 @@
         ><strong><b data-key="oil_temperature">--</b> °C</strong>
       </article>
       <article>
-        <span>Ignition</span><strong><b data-key="igition_deg">--</b> °</strong>
+        <span>Ignition advance</span><strong><b data-key="igition_deg">--</b> °</strong>
       </article>
       <article>
         <span>Injection time</span
@@ -292,6 +292,9 @@
       <article>
         <span>Engine load</span
         ><strong><b data-key="engine_load">--</b> %</strong>
+      </article>
+      <article>
+        <span>Ignition</span><strong><b data-key="ignition_on">--</b></strong>
       </article>
     </main>
     <section id="debug-view" hidden>
@@ -373,14 +376,17 @@
           if (!ds2Toggle.disabled) ds2Toggle.checked = values.ds2_enabled;
           const ds2Message = !values.ds2_enabled
             ? "DS2 disabled"
-            : !values.DS2_inited
-              ? "DS2 not initialized"
-              : null;
+            : !values.ignition_on
+              ? "Locked: no ignition"
+              : !values.DS2_inited
+                ? "DS2 not initialized"
+                : null;
           document.querySelectorAll("[data-key]").forEach((node) => {
             const key = node.dataset.key;
             const value = values[key];
-            node.textContent =
-              ds2Keys.has(key) && ds2Message
+            node.textContent = key === "ignition_on"
+              ? value ? "On" : "Off"
+              : ds2Keys.has(key) && ds2Message
                 ? ds2Message
                 : typeof value === "number"
                   ? value.toFixed(1)
@@ -388,9 +394,11 @@
           });
           document.getElementById("ecu").textContent = !values.ds2_enabled
             ? "Disabled"
-            : values.DS2_inited
-              ? "Connected"
-              : "Not initialized";
+            : !values.ignition_on
+              ? "Locked (no ignition)"
+              : values.DS2_inited
+                ? "Connected"
+                : "Not initialized";
           statusLabel.textContent = "Live";
           statusLabel.classList.add("online");
         } catch (error) {

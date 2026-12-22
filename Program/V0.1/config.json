@@ -1,13 +1,1 @@
-<<<<<<< HEAD
-{"brightness_level": 1, "submenu_number": 5, "screen_enabled": true, "mainmenu_number": 0, "wifi_enabled": true, "ds2_enabled": true, "sleep_time": 30}
-=======
-{
-  "submenu_number": 2,
-  "brightness_level": 2,
-  "ds2_enabled": true,
-  "mainmenu_number": 1,
-  "screen_enabled": true,
-  "wifi_enabled": true,
-  "Sleep_time": 30
-}
->>>>>>> 3c8eb2d3bec870d680ab64148780ac73dcad9a69
+{"brightness_level": 2, "submenu_number": 2, "screen_enabled": true, "mainmenu_number": 0, "wifi_enabled": false, "ds2_enabled": true, "sleep_time": 0}

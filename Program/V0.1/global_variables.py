@@ -1,3 +1,6 @@
+SLEEP_TIME_OPTIONS = (10, 30, 60, 120, 0)
+
+
 class SystemState:
 
     def __init__(self):
@@ -12,6 +15,7 @@ class SystemState:
         self.oil_pressure = 2.3
         self.afr = 14.7
         self.lambda_value = 1
+        self.ignition_on = False
 
         # DS2 variables
         self.DS2_inited = False
@@ -34,13 +38,10 @@ class SystemState:
         self.brightness_level = 1
         self.ds2_enabled = False
         self.wifi_enabled = False
-<<<<<<< HEAD
-        self.sleep_time = 29
+        self.sleep_time = 30
+        self.sleep_requested = False
 
         # Process variables
         self.subGhzStatus = 0
-=======
-        self.sleep_time = 30
->>>>>>> 3c8eb2d3bec870d680ab64148780ac73dcad9a69
         
 state = SystemState()

@@ -29,6 +29,7 @@ FIELDS = (
     ("Short Fuel Trim 1", "%", 1, "Engine"),
     ("Short Fuel Trim 2", "%", 1, "Engine"),
     ("Engine Load", "%", 1, "Engine"),
+    ("Ignition", "state", 0, "Engine"),
 )
 
 _file = None
@@ -141,6 +142,7 @@ def _values(elapsed_seconds):
         state.short_fuel_trim_1,
         state.short_fuel_trim_2,
         state.engine_load,
+        1 if state.ignition_on else 0,
     )
 
 def write_sample():
@@ -164,7 +166,7 @@ def write_sample():
 
 async def logger_task():
     import uasyncio as asyncio
-    while True:
+    while not state.sleep_requested:
         if _active:
             try:
                 write_sample()

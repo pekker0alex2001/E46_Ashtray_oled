@@ -5,6 +5,7 @@ import ujson
 import uasyncio as asyncio
 from global_variables import state
 from debug_log import add_log, get_logs
+from json_handler import save_config
 import mlg_logger
 
 WIFI_CONFIG_PATH = "/webserver/wifi_config.json"
@@ -251,6 +252,7 @@ async def _serve_page(reader, writer):
                 "oil_pressure": state.oil_pressure,
                 "afr": state.afr,
                 "lambda_value": state.lambda_value,
+                "ds2_enabled": state.ds2_enabled,
                 "DS2_inited": state.DS2_inited,
                 "rpm": state.rpm,
                 "speed": state.speed,
@@ -265,6 +267,7 @@ async def _serve_page(reader, writer):
                 "short_fuel_trim_1": state.short_fuel_trim_1,
                 "short_fuel_trim_2": state.short_fuel_trim_2,
                 "engine_load": state.engine_load,
+                "ignition_on": state.ignition_on,
             }
             body = ujson.dumps(data)
             if isinstance(body, str):
@@ -276,6 +279,17 @@ async def _serve_page(reader, writer):
 
         if path == b"/api/debug":
             body = ujson.dumps({"logs": get_logs()})
+            if isinstance(body, str):
+                body = body.encode()
+            writer.write(b"HTTP/1.0 200 OK\r\nContent-Type: application/json\r\nCache-Control: no-store\r\nConnection: close\r\nContent-Length: " + str(len(body)).encode() + b"\r\n\r\n")
+            writer.write(body)
+            await writer.drain()
+            return
+
+        if path in (b"/api/ds2/enable", b"/api/ds2/disable"):
+            state.ds2_enabled = path == b"/api/ds2/enable"
+            save_config()
+            body = ujson.dumps({"ds2_enabled": state.ds2_enabled})
             if isinstance(body, str):
                 body = body.encode()
             writer.write(b"HTTP/1.0 200 OK\r\nContent-Type: application/json\r\nCache-Control: no-store\r\nConnection: close\r\nContent-Length: " + str(len(body)).encode() + b"\r\n\r\n")
@@ -493,7 +507,7 @@ def _enable_hotspot():
         state.wifi_enabled = False
         return False
 
-def _disable_hotspot():
+def _disable_hotspot(preserve_request=False):
 
     global _ap_running
     _stop_mdns()
@@ -506,7 +520,8 @@ def _disable_hotspot():
             pass
 
     _ap_running = False
-    state.wifi_enabled = False
+    if not preserve_request:
+        state.wifi_enabled = False
 
 def toggle_hotspot():
 
@@ -575,7 +590,7 @@ async def wifi_task():
     last_requested_state = None
     asyncio.create_task(mlg_logger.logger_task())
 
-    while True:
+    while not state.sleep_requested:
         # ----------------------------------------------------
         # Read requested state
         # ----------------------------------------------------
@@ -618,3 +633,9 @@ async def wifi_task():
         # ----------------------------------------------------
 
         await asyncio.sleep_ms(POLL_MS)
+
+async def shutdown_for_sleep():
+    """Stop Wi-Fi services while preserving the user's enabled setting."""
+    await _stop_web_server()
+    _disable_hotspot(preserve_request=True)
+    mlg_logger.stop_logging()

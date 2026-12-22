@@ -14,10 +14,11 @@ from debug_log import add_log
 
 # Waiting period beetween ecu data transaction
 DS2_INIT_WAITING_TIME = 3000
-DS2_WAITING_TIME = 100
+DS2_WAITING_TIME = 50
 
 # Chip nable signal handling
-CHIP_ENABLE_SIGNAL = Pin(22,Pin.OUT)
+CHIP_ENABLE_SIGNAL = Pin(22, Pin.OUT, value=0)
+IGNITION_PIN = Pin(6, Pin.IN, Pin.PULL_DOWN)
 
 # RP2040 MicroPython: parity=0 means EVEN parity, as required for DS2 8E1.
 # timeout=0 and timeout_char=0 let DS2.py handle protocol timeouts itself.
@@ -55,6 +56,12 @@ BATTERY_OFFSETS = {
 DEFAULT_BATTERY_OFFSET = 16
 reply = bytearray(255)
 
+def _read_ignition():
+    state.ignition_on = bool(IGNITION_PIN.value())
+    if not state.ignition_on:
+        CHIP_ENABLE_SIGNAL.value(0)
+    return state.ignition_on
+
 def to_percent(raw):
     return raw * (100.0 / 256.0)
 
@@ -63,8 +70,14 @@ def to_temp_c(raw):
 
 def get_ecu_id():
     for _ in range(3):
+        if not state.ds2_enabled or not _read_ignition():
+            return ""
         if dme.obtainValues(ECU_ID_COMMAND, reply):
+            if not _read_ignition():
+                return ""
             return dme.getString(reply, 0, 7)
+        if not _read_ignition():
+            return ""
         time.sleep_ms(200)
     return ""
 
@@ -72,9 +85,11 @@ async def ds2_handler():
     # Reset init bit before starting the loop
     state.DS2_inited = False
 
-    while True:
-        if state.ds2_enabled:
-            # DS2 communication is enabled read date from the ECU
+    while not state.sleep_requested:
+        _read_ignition()
+
+        if state.ds2_enabled and state.ignition_on:
+            # DS2 is manually enabled and the car ignition is on.
             # Pull the MC33290 chip enable signal to HIGH in order to communicate with the ECU
             CHIP_ENABLE_SIGNAL.value(1)
 
@@ -94,13 +109,24 @@ async def ds2_handler():
                     # ECU ID not received. Init not succesfull.
                     add_log("Retrieving ECU ID failed", "ds2")
                     state.DS2_inited = False
-                    await asyncio.sleep_ms(DS2_INIT_WAITING_TIME)
+                    # Check ignition during the retry delay so the transceiver
+                    # is disabled promptly if the key is switched off.
+                    for _ in range(DS2_INIT_WAITING_TIME // DS2_WAITING_TIME):
+                        await asyncio.sleep_ms(DS2_WAITING_TIME)
+                        if (state.sleep_requested or not state.ds2_enabled
+                                or not _read_ignition()):
+                            CHIP_ENABLE_SIGNAL.value(0)
+                            break
                     continue
 
             else:
                 # If DS2 init has been set
                 # Try to read values from the ECU
                 if dme.obtainValues(LIVE_DATA_COMMAND, reply):
+                    if not state.ds2_enabled or not _read_ignition():
+                        CHIP_ENABLE_SIGNAL.value(0)
+                        state.DS2_inited = False
+                        continue
                     # Try to map readed variables to the corresponding global variables
                     try:
                         state.rpm                 = int(dme.getInt(reply, 0x00))
@@ -121,8 +147,7 @@ async def ds2_handler():
                         add_log("Invalid or short DS2 payload", "ds2")
         
         else:
-            # DS2 communication is not enabled
-            # Pull the MC33290 chip enable signal to LOW to make communication with the ecu possible on the OBD port
+            # Manual disable or no ignition: release the K-Line transceiver.
             CHIP_ENABLE_SIGNAL.value(0)
 
             # Reset DS2 init bool
@@ -144,3 +169,6 @@ async def ds2_handler():
             state.engine_load = 0
 
         await asyncio.sleep_ms(DS2_WAITING_TIME)
+
+    CHIP_ENABLE_SIGNAL.value(0)
+    state.DS2_inited = False

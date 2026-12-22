@@ -212,7 +212,8 @@ class CC1101:
             self._write_reg(address, value)
         # OOK uses PATABLE[0] for logic 0 and PATABLE[1] for logic 1.
         # Set logic 0 to no carrier and logic 1 to 0 dBm at 868 MHz.
-        self._write_burst(PATABLE, (0x00, 0x50))
+        # self._write_burst(PATABLE, (0x00, 0x50)) Low power transmission
+        self._write_burst(PATABLE, (0x00, 0xC2)) # High power transmission
         self._strobe(SCAL)
         time.sleep_ms(2)
 
